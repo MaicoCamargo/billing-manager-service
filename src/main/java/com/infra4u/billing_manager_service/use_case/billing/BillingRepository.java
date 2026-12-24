@@ -2,6 +2,8 @@ package com.infra4u.billing_manager_service.use_case.billing;
 
 import com.infra4u.billing_manager_service.entity.Billing;
 import jakarta.annotation.Nullable;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -34,4 +36,8 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
             @Nullable @Param("order") String order,
             Pageable pageable);
     Optional<Billing> findByCode(String code);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Billing b WHERE b.id = :id")
+    Optional<Billing> findWithLockById(@Param("id") Long id);
 }

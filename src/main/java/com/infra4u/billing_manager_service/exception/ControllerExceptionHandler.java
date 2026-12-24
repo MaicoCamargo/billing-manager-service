@@ -37,7 +37,7 @@ public class ControllerExceptionHandler {
     @ResponseStatus(value = HttpStatus.INTERNAL_SERVER_ERROR)
     public Wrapper<ErrorMessage> globalExceptionHandler(Exception ex, WebRequest request) {
         ErrorMessage message = new ErrorMessage(
-                ex.getMessage(),
+                "Internal server error",
                 request.getDescription(false));
         log.error(ex.getMessage(), ex);
         return Wrapper.of(message, Metadata.of("Request processed with error"));
@@ -52,16 +52,6 @@ public class ControllerExceptionHandler {
         );
 
         return Wrapper.of(errors, Metadata.of("Request processed with errors"));
-    }
-
-    @ExceptionHandler(ForbiddenException.class)
-    @ResponseStatus(value = HttpStatus.FORBIDDEN)
-    public Wrapper<ErrorMessage> forbiddenException(ForbiddenException forbiddenException, WebRequest request) {
-        ErrorMessage message = new ErrorMessage(
-                forbiddenException.getMessage(),
-                request.getDescription(false));
-
-        return Wrapper.of(message, Metadata.of("Request processed with error"));
     }
 
     @ExceptionHandler(NotFoundException.class)

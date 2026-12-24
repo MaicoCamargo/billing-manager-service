@@ -18,7 +18,19 @@ public class TenantPropertySource {
 
     private final Environment environment;
 
+    private volatile Map<String, Properties> cache;
+
+    /** Tenants never change while the app runs, so the file is read once. */
     public Map<String, Properties> loadTenantProperties() {
+        Map<String, Properties> loaded = cache;
+        if (loaded == null) {
+            loaded = readTenantProperties();
+            cache = loaded;
+        }
+        return loaded;
+    }
+
+    private Map<String, Properties> readTenantProperties() {
 
         Map<String, Properties> tenantPropertiesMap = new HashMap<>();
         try {

@@ -8,8 +8,8 @@ WORKDIR /app
 COPY pom.xml ./
 COPY src ./src
 
-# Compila a aplicação
-RUN mvn clean package -DskipTests=true
+# Compila e roda os testes unitarios (os de integracao precisam de Postgres e ficam de fora)
+RUN mvn -B clean package -Dtest='*MapperStrategyTest,*ImplTest,*SchedulerTest' -Dsurefire.failIfNoSpecifiedTests=false
 
 # Etapa 2: Criar a imagem final para execução
 FROM eclipse-temurin:21-jre-alpine

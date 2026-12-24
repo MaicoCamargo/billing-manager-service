@@ -2,10 +2,13 @@ package com.infra4u.billing_manager_service.config;
 
 import com.infra4u.billing_manager_service.config.multi_tenant.TenantContext;
 import jakarta.servlet.*;
+import com.infra4u.billing_manager_service.exception.UnprocessableEntityException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -37,7 +40,13 @@ public class ClientIdFilter implements Filter {
         final String clientID = req.getHeader(CLIENT_ID_HEADER);
         if (Objects.nonNull(clientID)) {
             logger.trace("Client id: {}", clientID);
-            TenantContext.setCurrentTenant(tenantPropertySource.getTenantByClientId(clientID));
+            try {
+                TenantContext.setCurrentTenant(tenantPropertySource.getTenantByClientId(clientID));
+            } catch (UnprocessableEntityException e) {
+                // exception advice does not run for filters, so answer here instead of a 500
+                ((HttpServletResponse) response).sendError(HttpStatus.UNPROCESSABLE_ENTITY.value(), e.getMessage());
+                return;
+            }
         }
         chain.doFilter(request, response);
     }

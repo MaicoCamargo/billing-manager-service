@@ -7,8 +7,6 @@ import com.infra4u.billing_manager_service.use_case.payment.PaymentMapperStrateg
 import com.infra4u.billing_manager_service.use_case.payment.model.response.LoadedPayment;
 import org.springframework.stereotype.Component;
 
-import java.util.Collection;
-import java.util.stream.Collectors;
 
 @Component
 public class LoadedPaymentMapperStrategy implements PaymentMapperStrategy<LoadedPayment, Payment> {
@@ -24,10 +22,4 @@ public class LoadedPaymentMapperStrategy implements PaymentMapperStrategy<Loaded
                 data.getCreatedAt(),
                 data.getExpirationDate()
         );
-    }
-
-    @Override
-    public Collection<LoadedPayment> map(Collection<Payment> data) {
-        return data.stream().map(this::map).collect(Collectors.toList());
-    }
-}
+    }}

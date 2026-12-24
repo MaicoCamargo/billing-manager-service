@@ -24,7 +24,7 @@ public class PaymentController {
     @Operation(summary = "Update Payment", description = "Update an payment", parameters = {
             @Parameter(ref = "#/components/parameters/X-Client-ID")
     })
-    public Wrapper<LoadedPayment> update(@RequestBody UpdatePayment data) {
+    public Wrapper<LoadedPayment> update(@Valid @RequestBody UpdatePayment data) {
         return Wrapper.of(paymentService.update(data));
     }
 

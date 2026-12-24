@@ -4,6 +4,7 @@ import com.infra4u.billing_manager_service.entity.Payment;
 import com.infra4u.billing_manager_service.entity.PaymentStatus;
 import com.infra4u.billing_manager_service.entity.PaymentType;
 import com.infra4u.billing_manager_service.entity.Status;
+import com.infra4u.billing_manager_service.exception.NotFoundException;
 import com.infra4u.billing_manager_service.use_case.billing.model.Types;
 import com.infra4u.billing_manager_service.use_case.payment.PaymentMapperStrategy;
 import com.infra4u.billing_manager_service.use_case.payment.PaymentRepository;
@@ -11,11 +12,8 @@ import com.infra4u.billing_manager_service.use_case.payment.model.request.Update
 import com.infra4u.billing_manager_service.use_case.payment_status.Statuses;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.webjars.NotFoundException;
 
-import java.util.Collection;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -40,10 +38,4 @@ public class UpdatePaymentMapperStrategy implements PaymentMapperStrategy<Paymen
             payment.setPaymentType(paymentType);
         }
         return payment;
-    }
-
-    @Override
-    public Collection<Payment> map(Collection<UpdatePayment> data) {
-        return data.stream().map(this::map).collect(Collectors.toList());
-    }
-}
+    }}

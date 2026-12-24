@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.websocket.server.PathParam;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,7 +38,7 @@ public class BillingController {
     @Operation(summary = "Save Billing", description = "Save billing", parameters = {
             @Parameter(ref = "#/components/parameters/X-Client-ID")
     })
-    public Wrapper<LoadedBilling> paid(@RequestBody PaidBilling paid) {
+    public Wrapper<LoadedBilling> paid(@Valid @RequestBody PaidBilling paid) {
         return Wrapper.of(billingService.create(paid));
     }
 
@@ -61,7 +62,7 @@ public class BillingController {
     @Operation(summary = "Save Billing", description = "Save billing", parameters = {
             @Parameter(ref = "#/components/parameters/X-Client-ID")
     })
-    public Wrapper<LoadedBilling> save(@RequestBody CreateBilling billing) {
+    public Wrapper<LoadedBilling> save(@Valid @RequestBody CreateBilling billing) {
         return Wrapper.of(billingService.create(billing));
     }
 
@@ -69,7 +70,7 @@ public class BillingController {
     @Operation(summary = "Save Billing", description = "Save simple billing", parameters = {
             @Parameter(ref = "#/components/parameters/X-Client-ID")
     })
-    public Wrapper<LoadedBilling> save(@RequestBody SimpleBilling billing) {
+    public Wrapper<LoadedBilling> save(@Valid @RequestBody SimpleBilling billing) {
         return Wrapper.of(billingService.create(billing));
     }
 
@@ -109,7 +110,7 @@ public class BillingController {
     @Operation(summary = "Update an billing", description = "Update billing using the simple form", parameters = {
             @Parameter(ref = "#/components/parameters/X-Client-ID")
     })
-    public Wrapper<LoadedBilling> update(@PathVariable Long id, @RequestBody SimpleBilling simpleBilling) {
+    public Wrapper<LoadedBilling> update(@PathVariable Long id, @Valid @RequestBody SimpleBilling simpleBilling) {
         return Wrapper.of(billingService.update(id, simpleBilling));
     }
 
@@ -117,7 +118,7 @@ public class BillingController {
     @Operation(summary = "Update an billing", description = "Update billing using the simple form", parameters = {
             @Parameter(ref = "#/components/parameters/X-Client-ID")
     })
-    public Wrapper<LoadedBilling> updateByCode(@PathVariable String code, @RequestBody SimpleBilling simpleBilling) {
+    public Wrapper<LoadedBilling> updateByCode(@PathVariable String code, @Valid @RequestBody SimpleBilling simpleBilling) {
         return Wrapper.of(billingService.update(code, simpleBilling));
     }
 
