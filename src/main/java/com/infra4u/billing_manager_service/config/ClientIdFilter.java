@@ -38,16 +38,21 @@ public class ClientIdFilter implements Filter {
         }
 
         final String clientID = req.getHeader(CLIENT_ID_HEADER);
-        if (Objects.nonNull(clientID)) {
-            logger.trace("Client id: {}", clientID);
-            try {
-                TenantContext.setCurrentTenant(tenantPropertySource.getTenantByClientId(clientID));
-            } catch (UnprocessableEntityException e) {
-                // exception advice does not run for filters, so answer here instead of a 500
-                ((HttpServletResponse) response).sendError(HttpStatus.UNPROCESSABLE_ENTITY.value(), e.getMessage());
-                return;
+        try {
+            if (Objects.nonNull(clientID)) {
+                logger.trace("Client id: {}", clientID);
+                try {
+                    TenantContext.setCurrentTenant(tenantPropertySource.getTenantByClientId(clientID));
+                } catch (UnprocessableEntityException e) {
+                    // exception advice does not run for filters, so answer here instead of a 500
+                    ((HttpServletResponse) response).sendError(HttpStatus.UNPROCESSABLE_ENTITY.value(), e.getMessage());
+                    return;
+                }
             }
+            chain.doFilter(request, response);
+        } finally {
+            // threads are reused: never leak this request's tenant into the next one
+            TenantContext.setCurrentTenant(null);
         }
-        chain.doFilter(request, response);
     }
 }

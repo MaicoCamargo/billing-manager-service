@@ -1,6 +1,8 @@
 package com.infra4u.billing_manager_service.use_case.billing.mapper;
 
+import com.infra4u.billing_manager_service.entity.Payment;
 import com.infra4u.billing_manager_service.entity.PaymentStatus;
+import com.infra4u.billing_manager_service.use_case.billing.model.response.LoadedStatus;
 import com.infra4u.billing_manager_service.entity.PaymentType;
 import com.infra4u.billing_manager_service.entity.Status;
 import com.infra4u.billing_manager_service.use_case.billing.model.Types;
@@ -26,8 +28,22 @@ final class PaymentSupport {
 
     /** Value of installment {@code i} (1-based); the last one takes the rounding remainder. */
     static BigDecimal installmentValue(BigDecimal value, int count, int i) {
-        final BigDecimal each = value.divide(BigDecimal.valueOf(count), RoundingMode.HALF_UP);
+        // always 2 decimals: dividing "5" by 10 must not round to whole units
+        final BigDecimal n = BigDecimal.valueOf(count);
+        BigDecimal each = value.divide(n, 2, RoundingMode.HALF_UP);
+        if (each.multiply(BigDecimal.valueOf(count - 1L)).compareTo(value) > 0) {
+            each = value.divide(n, 2, RoundingMode.DOWN); // tiny values: rounding up would make the last one negative
+        }
         return i == count ? value.subtract(each.multiply(BigDecimal.valueOf(count - 1L))) : each;
+    }
+
+    /** Editable only while the payment is still PENDING or IN_PROGRESS (or has no status yet). */
+    static boolean isOpen(Payment payment) {
+        final LoadedStatus current = payment.getPaymentStatuses() == null || payment.getPaymentStatuses().isEmpty()
+                ? null : LoadedStatus.of(payment.getPaymentStatuses());
+        return current == null
+                || Statuses.PENDING.getId().equals(current.id())
+                || Statuses.IN_PROGRESS.getId().equals(current.id());
     }
 
     /** Last second of the month that starts the billing cycle of installment {@code i} (1-based). */

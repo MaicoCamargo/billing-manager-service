@@ -73,4 +73,32 @@ class SimpleBillingMapperStrategyTest {
         BigDecimal total = payments.stream().map(Payment::getValue).reduce(BigDecimal.ZERO, BigDecimal::add);
         assertEquals(new BigDecimal("10.00"), total);
     }
+
+    @Test
+    @DisplayName("Whole-number values keep cents and no installment goes negative")
+    void wholeNumberValueKeepsCentsAndNeverNegative() {
+        for (String value : new String[]{"5", "0.05"}) {
+            SimplePayment payment = new SimplePayment(10, new BigDecimal(value), null, Types.CREDIT_CARD);
+            Billing billing = mapper.map(new SimpleBilling("T", "D", new BigDecimal(value), "o", 1L, 1L, List.of(payment)));
+
+            List<Payment> payments = billing.getPayments();
+            assertEquals(10, payments.size());
+            assertEquals(0, payments.stream().map(Payment::getValue).reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .compareTo(new BigDecimal(value)));
+            payments.forEach(p -> assertEquals(true, p.getValue().signum() >= 0, "negative installment for " + value));
+        }
+    }
+
+    @Test
+    @DisplayName("Page filter: missing size gets a default, size is capped, sort is kept")
+    void pageFilterDefaultsAndSort() {
+        final org.springframework.data.domain.Sort sort = org.springframework.data.domain.Sort.by("createdAt");
+        final var onlyPage = new com.infra4u.billing_manager_service.use_case.http.request.PageFilter(2, null).map(
+                new com.infra4u.billing_manager_service.use_case.http.request.PageFilter(2, null), sort);
+        assertEquals(1, onlyPage.getPageNumber());
+        assertEquals(10, onlyPage.getPageSize());
+        assertEquals(sort, onlyPage.getSort());
+        final var huge = new com.infra4u.billing_manager_service.use_case.http.request.PageFilter(1, 5000);
+        assertEquals(100, huge.map(huge, sort).getPageSize());
+    }
 }
