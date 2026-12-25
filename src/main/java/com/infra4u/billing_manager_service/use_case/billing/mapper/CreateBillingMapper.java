@@ -2,30 +2,28 @@ package com.infra4u.billing_manager_service.use_case.billing.mapper;
 
 import com.infra4u.billing_manager_service.entity.Billing;
 import com.infra4u.billing_manager_service.entity.Payment;
-import com.infra4u.billing_manager_service.use_case.billing.BillingMapperStrategy;
-import com.infra4u.billing_manager_service.use_case.billing.model.request.SimpleBilling;
+import com.infra4u.billing_manager_service.use_case.billing.model.request.CreateBilling;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.infra4u.billing_manager_service.use_case.billing.mapper.PaymentSupport.*;
+import static com.infra4u.billing_manager_service.use_case.billing.mapper.PaymentSupport.installmentValue;
+import static com.infra4u.billing_manager_service.use_case.billing.mapper.PaymentSupport.paymentType;
 
 @Component
-public class SimpleBillingMapperStrategy implements BillingMapperStrategy<Billing, SimpleBilling> {
-
-    @Override
-    public Billing map(SimpleBilling billing) {
+public class CreateBillingMapper {
+    public Billing map(CreateBilling billing) {
         final List<Payment> payments = new ArrayList<>();
-        billing.payments().forEach(payment -> {
+        billing.futurePayments().forEach(payment -> {
             for (int i = 1; i <= payment.installments(); i++) {
-                final LocalDateTime due = dueDate(i);
                 payments.add(new Payment(installmentValue(payment.value(), payment.installments(), i), i,
-                        paymentType(payment.type().getId()), due, statuses(payment.type(), due)));
+                        paymentType(payment.type().getId()), payment.expiresAt().atTime(LocalTime.MAX)));
             }
         });
 
+        // todo verificar se valor dos pagamentos nao é maior que billing.amount caso sim retornar erro
         return new Billing(
                 billing.name(),
                 billing.description(),

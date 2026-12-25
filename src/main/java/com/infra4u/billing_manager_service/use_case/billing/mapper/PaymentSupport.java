@@ -16,12 +16,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Rules shared by the billing mappers (installment split, due date, initial statuses). */
-final class PaymentSupport {
+public final class PaymentSupport {
 
     private PaymentSupport() {
     }
 
-    static PaymentType paymentType(Long id) {
+    public static PaymentType paymentType(Long id) {
         final Types type = Types.getById(id);
         return new PaymentType(type.name(), type.getId());
     }
@@ -38,7 +38,7 @@ final class PaymentSupport {
     }
 
     /** Editable only while the payment is still PENDING or IN_PROGRESS (or has no status yet). */
-    static boolean isOpen(Payment payment) {
+    public static boolean isOpen(Payment payment) {
         final LoadedStatus current = payment.getPaymentStatuses() == null || payment.getPaymentStatuses().isEmpty()
                 ? null : LoadedStatus.of(payment.getPaymentStatuses());
         return current == null
@@ -57,7 +57,7 @@ final class PaymentSupport {
         final Statuses base = expirationDate != null && expirationDate.isAfter(LocalDateTime.now())
                 ? Statuses.IN_PROGRESS : Statuses.PENDING;
         statuses.add(new PaymentStatus(new Status(base.getId(), base.name())));
-        if (type == Types.CASH_ON_DELIVERY || type == Types.DEBIT_CARD) {
+        if (type.settledOnCreation()) {
             statuses.add(new PaymentStatus(new Status(Statuses.COMPLETED.getId(), Statuses.COMPLETED.name())));
         }
         return statuses;

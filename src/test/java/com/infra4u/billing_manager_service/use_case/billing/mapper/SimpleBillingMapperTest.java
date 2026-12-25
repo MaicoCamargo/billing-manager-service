@@ -13,9 +13,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class SimpleBillingMapperStrategyTest {
+class SimpleBillingMapperTest {
 
-    private final SimpleBillingMapperStrategy mapper = new SimpleBillingMapperStrategy();
+    private final SimpleBillingMapper mapper = new SimpleBillingMapper();
 
     @Test
     @DisplayName("Verify installments are distributed evenly")

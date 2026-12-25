@@ -18,6 +18,11 @@ public enum Types {
         this.id = id;
     }
 
+    /** Cash and debit are paid the moment the billing is created; the other types wait for the due date. */
+    public boolean settledOnCreation() {
+        return this == CASH_ON_DELIVERY || this == DEBIT_CARD;
+    }
+
     public static Types getById(final Long id) {
 
         return Stream.of(values())

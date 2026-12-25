@@ -7,9 +7,8 @@ import com.infra4u.billing_manager_service.entity.Status;
 import com.infra4u.billing_manager_service.use_case.payment_status.Statuses;
 import com.infra4u.billing_manager_service.use_case.billing.BillingRepository;
 import com.infra4u.billing_manager_service.use_case.payment.PaymentRepository;
-import com.infra4u.billing_manager_service.use_case.payment.mapper.CreatePaymentMapperStrategy;
-import com.infra4u.billing_manager_service.use_case.payment.mapper.LoadedPaymentMapperStrategy;
-import com.infra4u.billing_manager_service.use_case.payment.mapper.UpdatePaymentMapperStrategy;
+import com.infra4u.billing_manager_service.use_case.payment.mapper.CreatePaymentMapper;
+import com.infra4u.billing_manager_service.use_case.payment.mapper.LoadedPaymentMapper;
 import com.infra4u.billing_manager_service.use_case.payment.model.request.CreatePayment;
 import com.infra4u.billing_manager_service.use_case.payment.model.request.UpdatePayment;
 import com.infra4u.billing_manager_service.use_case.payment.model.response.LoadedPayment;
@@ -35,13 +34,11 @@ class PaymentServiceImplTest {
     @Mock
     private PaymentRepository paymentRepository;
     @Mock
-    private UpdatePaymentMapperStrategy updatePaymentMapperStrategy;
-    @Mock
     private BillingRepository billingRepository;
     @Mock
-    private CreatePaymentMapperStrategy createPaymentMapperStrategy;
+    private CreatePaymentMapper createPaymentMapper;
     @Mock
-    private LoadedPaymentMapperStrategy loadedPaymentMapperStrategy;
+    private LoadedPaymentMapper loadedPaymentMapper;
 
     @InjectMocks
     private PaymentServiceImpl paymentService;
@@ -64,13 +61,13 @@ class PaymentServiceImplTest {
         when(billingRepository.findWithLockById(billingId)).thenReturn(Optional.of(billing));
 
         Payment payment = new Payment();
-        when(createPaymentMapperStrategy.map(createPayment)).thenReturn(payment);
+        when(createPaymentMapper.map(createPayment)).thenReturn(payment);
         when(paymentRepository.save(payment)).thenReturn(payment);
 
         // LoadedPayment: id, status, value, type, installment, createdAt,
         // expirationDate
         LoadedPayment loadedPayment = new LoadedPayment(1L, null, null, null, null, null, null);
-        when(loadedPaymentMapperStrategy.map(payment)).thenReturn(loadedPayment);
+        when(loadedPaymentMapper.map(payment)).thenReturn(loadedPayment);
 
         // Act
         LoadedPayment result = paymentService.create(createPayment);
@@ -94,7 +91,7 @@ class PaymentServiceImplTest {
         Payment payment = new Payment();
 
         when(billingRepository.findWithLockById(1L)).thenReturn(Optional.of(billing));
-        when(createPaymentMapperStrategy.map(createPayment)).thenReturn(payment);
+        when(createPaymentMapper.map(createPayment)).thenReturn(payment);
         when(paymentRepository.save(payment)).thenReturn(payment);
 
         paymentService.create(createPayment);
@@ -167,17 +164,19 @@ class PaymentServiceImplTest {
     void update_ShouldUpdatePayment() {
         // Arrange
         // UpdatePayment: id, status, value, type
-        UpdatePayment updatePayment = new UpdatePayment(1L, null, null, null);
+        UpdatePayment updatePayment = new UpdatePayment(1L, Statuses.COMPLETED, null, null);
         Payment payment = new Payment();
+        payment.setPaymentStatuses(new ArrayList<>());
 
-        when(updatePaymentMapperStrategy.map(updatePayment)).thenReturn(payment);
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
         when(paymentRepository.save(payment)).thenReturn(payment);
-        when(loadedPaymentMapperStrategy.map(payment)).thenReturn(null);
+        when(loadedPaymentMapper.map(payment)).thenReturn(null);
 
         // Act
         paymentService.update(updatePayment);
 
         // Assert
         verify(paymentRepository).save(payment);
+        assertEquals(1, payment.getPaymentStatuses().size());
     }
 }

@@ -1,7 +1,6 @@
 package com.infra4u.billing_manager_service.use_case.billing.mapper;
 
 import com.infra4u.billing_manager_service.entity.*;
-import com.infra4u.billing_manager_service.use_case.billing.BillingMapperStrategy;
 import com.infra4u.billing_manager_service.use_case.billing.model.Types;
 import com.infra4u.billing_manager_service.use_case.billing.model.request.PaidBilling;
 import com.infra4u.billing_manager_service.use_case.payment_status.Statuses;
@@ -13,14 +12,13 @@ import java.util.Collections;
 import java.util.List;
 
 @Component
-public class PaidBillingMapperStrategy implements BillingMapperStrategy<Billing, PaidBilling> {
+public class PaidBillingMapper {
 
     /**
      * create a billing paid
      * @param paid record with data to billing paid
      * @return billing entity
      */
-    @Override
     public Billing map(PaidBilling paid) {
         final Integer ONLY_ONE_INSTALLMENT = 1;
         Payment payment = new Payment(paid.amount(), ONLY_ONE_INSTALLMENT, type(paid.type().getId()), LocalDateTime.now(), statuses());

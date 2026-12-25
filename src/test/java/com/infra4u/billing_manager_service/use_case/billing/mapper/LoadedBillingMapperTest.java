@@ -12,12 +12,12 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class LoadedBillingMapperStrategyTest {
+class LoadedBillingMapperTest {
 
-    private final LoadedBillingMapperStrategy mapper = new LoadedBillingMapperStrategy();
+    private final LoadedBillingMapper mapper = new LoadedBillingMapper();
 
     @Test
-    @DisplayName("Verify grouping by payment type in LoadedBillingMapperStrategy")
+    @DisplayName("Verify grouping by payment type in LoadedBillingMapper")
     void shouldGroupByPaymentType() {
         // Arrange
         PaymentType cardType = new PaymentType("CARD", 1L);
