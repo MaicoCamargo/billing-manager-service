@@ -7,7 +7,7 @@ import org.springframework.data.domain.Sort;
 
 import java.util.Objects;
 
-public interface PageFilterStrategy {
+public interface PageFilterSupport {
     int DEFAULT_SIZE = 10;
     int MAX_SIZE = 100;
 
