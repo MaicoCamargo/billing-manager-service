@@ -34,11 +34,11 @@ class CreateBillingIntegrationTest {
                       "value": 250,
                       "installments": 3,
                       "type": "CREDIT_CARD",
-                      "expiresAt": "2026-09-26"
+                      "expiresAt": "%s"
                     }
                   ]
                 }
-                """;
+                """.formatted(java.time.LocalDate.now().plusMonths(2));
 
         mockMvc.perform(post("/billings")
                 .header("X-Client-ID", clientId)
@@ -50,7 +50,7 @@ class CreateBillingIntegrationTest {
             .andExpect(jsonPath("$.content.amount").value(250))
             .andExpect(jsonPath("$.content.order").value("3859a0c4-6000-485f-a757-afa53c8abf21"))
             .andExpect(jsonPath("$.content.payments").isArray())
-            .andExpect(jsonPath("$.content.payments[0].value").value(250))
+            .andExpect(jsonPath("$.content.payments[0].value").value(250.0))
             .andExpect(jsonPath("$.content.payments[0].installment").value(3))
             .andExpect(jsonPath("$.content.payments[0].status.name").value("IN_PROGRESS"))
             .andExpect(jsonPath("$.content.payments[0].status.id").value(7))

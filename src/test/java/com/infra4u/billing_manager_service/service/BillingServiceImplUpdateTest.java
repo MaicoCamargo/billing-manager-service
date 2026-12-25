@@ -1,4 +1,4 @@
-package com.infra4u.billing_manager_service.use_case.billing.mapper;
+package com.infra4u.billing_manager_service.service;
 
 import com.infra4u.billing_manager_service.entity.Billing;
 import com.infra4u.billing_manager_service.entity.Payment;
@@ -7,7 +7,9 @@ import com.infra4u.billing_manager_service.entity.Status;
 import com.infra4u.billing_manager_service.exception.UnprocessableEntityException;
 import com.infra4u.billing_manager_service.use_case.billing.BillingRepository;
 import com.infra4u.billing_manager_service.use_case.billing.model.Types;
-import com.infra4u.billing_manager_service.use_case.billing.model.request.SimpleBillingUpdate;
+import com.infra4u.billing_manager_service.use_case.billing.mapper.LoadedBillingMapper;
+import com.infra4u.billing_manager_service.use_case.billing.mapper.SimpleBillingMapper;
+import com.infra4u.billing_manager_service.use_case.billing.model.request.SimpleBilling;
 import com.infra4u.billing_manager_service.use_case.billing.model.request.SimplePayment;
 import com.infra4u.billing_manager_service.use_case.payment_status.Statuses;
 import org.junit.jupiter.api.DisplayName;
@@ -23,10 +25,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class UpdateBillingMapperStrategyTest {
+class BillingServiceImplUpdateTest {
 
     private final BillingRepository repository = mock(BillingRepository.class);
-    private final UpdateBillingMapperStrategy mapper = new UpdateBillingMapperStrategy(repository);
+    private final LoadedBillingMapper loaded = mock(LoadedBillingMapper.class);
+    private final BillingServiceImpl service = new BillingServiceImpl(repository, loaded, null, null, new SimpleBillingMapper());
 
     private Billing billingWith(Statuses status) {
         final Billing billing = new Billing();
@@ -40,8 +43,8 @@ class UpdateBillingMapperStrategyTest {
         return billing;
     }
 
-    private SimpleBillingUpdate update() {
-        return new SimpleBillingUpdate("new", "d", new BigDecimal("20.00"), 1L, 1L, 1L,
+    private SimpleBilling update() {
+        return new SimpleBilling("new", "d", new BigDecimal("20.00"), "o", 1L, 1L,
                 List.of(new SimplePayment(2, new BigDecimal("20.00"), null, Types.CREDIT_CARD)));
     }
 
@@ -50,7 +53,9 @@ class UpdateBillingMapperStrategyTest {
     void editsOpenBilling() {
         billingWith(Statuses.PENDING);
 
-        final Billing result = mapper.map(update());
+        when(repository.save(org.mockito.ArgumentMatchers.any(Billing.class))).thenAnswer(i -> i.getArgument(0));
+        service.update(1L, update());
+        final Billing result = repository.findById(1L).get();
 
         assertEquals("new", result.getName());
         assertEquals(new BigDecimal("20.00"), result.getAmount());
@@ -62,7 +67,7 @@ class UpdateBillingMapperStrategyTest {
     void refusesNonOpenBilling() {
         for (Statuses status : new Statuses[]{Statuses.COMPLETED, Statuses.CANCELED}) {
             billingWith(status);
-            assertThrows(UnprocessableEntityException.class, () -> mapper.map(update()));
+            assertThrows(UnprocessableEntityException.class, () -> service.update(1L, update()));
         }
     }
 }

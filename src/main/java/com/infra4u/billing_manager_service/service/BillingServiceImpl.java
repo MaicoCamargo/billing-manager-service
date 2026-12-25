@@ -16,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -25,35 +26,34 @@ import java.util.*;
 public class BillingServiceImpl implements BillingService {
 
     private final BillingRepository repository;
-    private final LoadedBillingMapperStrategy loadedBillingMapperStrategy;
-    private final PaidBillingMapperStrategy paidBillingMapperStrategy;
-    private final CreateBillingMapperStrategy createBillingMapperStrategy;
-    private final SimpleBillingMapperStrategy simpleBillingMapperStrategy;
-    private final UpdateBillingMapperStrategy updateBillingMapperStrategy;
+    private final LoadedBillingMapper loadedBillingMapper;
+    private final PaidBillingMapper paidBillingMapper;
+    private final CreateBillingMapper createBillingMapper;
+    private final SimpleBillingMapper simpleBillingMapper;
     private final Sort SORT_BY_CREATED_AT_DESC = Sort.by(Sort.Direction.DESC, "createdAt");
 
     @Override
     public Page<LoadedBilling> loadAll(final PageFilter pageFilter) {
         final Page<Billing> all = repository.findAll(pageFilter.map(pageFilter, SORT_BY_CREATED_AT_DESC));
-        return all.map(loadedBillingMapperStrategy::map);
+        return all.map(loadedBillingMapper::map);
     }
 
     @Override
     public LoadedBilling create(PaidBilling paid) {
-        Billing saved = repository.save(withFreeCode(paidBillingMapperStrategy.map(paid)));
-        return loadedBillingMapperStrategy.map(saved);
+        Billing saved = repository.save(withFreeCode(paidBillingMapper.map(paid)));
+        return loadedBillingMapper.map(saved);
     }
 
     @Override
     public LoadedBilling create(CreateBilling billing) {
-        final Billing save = repository.save(withFreeCode(createBillingMapperStrategy.map(billing)));
-        return loadedBillingMapperStrategy.map(save);
+        final Billing save = repository.save(withFreeCode(createBillingMapper.map(billing)));
+        return loadedBillingMapper.map(save);
     }
 
     @Override
     public LoadedBilling create(SimpleBilling billing) {
-        final Billing saved = repository.save(withFreeCode(simpleBillingMapperStrategy.map(billing)));
-        return loadedBillingMapperStrategy.map(saved);
+        final Billing saved = repository.save(withFreeCode(simpleBillingMapper.map(billing)));
+        return loadedBillingMapper.map(saved);
     }
 
     @Override
@@ -118,20 +118,20 @@ public class BillingServiceImpl implements BillingService {
         if (byId.isEmpty()) {
             throw new NotFoundException("Billing with id " + id + " not found");
         }
-        return loadedBillingMapperStrategy.map(byId.get());
+        return loadedBillingMapper.map(byId.get());
     }
 
     @Override
     public Page<LoadedBilling> loadByOrder(String order) {
         final Page<Billing> byOrderId = repository.findByOrderId(order, Pageable.unpaged(SORT_BY_CREATED_AT_DESC));
-        return byOrderId.map(loadedBillingMapperStrategy::map);
+        return byOrderId.map(loadedBillingMapper::map);
     }
 
     @Override
     public Page<LoadedBilling> loadByService(Long service, PageFilter pageFilter) {
         final Page<Billing> byServiceId = repository.findByServiceId(service,
                 pageFilter.map(pageFilter, SORT_BY_CREATED_AT_DESC));
-        return byServiceId.map(loadedBillingMapperStrategy::map);
+        return byServiceId.map(loadedBillingMapper::map);
     }
 
     @Override
@@ -149,7 +149,7 @@ public class BillingServiceImpl implements BillingService {
         final Page<Billing> byLoadBillingQueryParams = this.repository.findByLoadBillingQueryParams(service, startDate,
                 endDate, filter.user(), filter.code(), filter.order(),
                 pageFilter.map(pageFilter, SORT_BY_CREATED_AT_DESC));
-        return byLoadBillingQueryParams.map(loadedBillingMapperStrategy::map);
+        return byLoadBillingQueryParams.map(loadedBillingMapper::map);
     }
 
     @Override
@@ -158,16 +158,32 @@ public class BillingServiceImpl implements BillingService {
         if (Objects.isNull(byServiceIdAndOrderId)) {
             return null;
         }
-        return loadedBillingMapperStrategy.map(byServiceIdAndOrderId);
+        return loadedBillingMapper.map(byServiceIdAndOrderId);
     }
 
     @Override
-    public LoadedBilling update(Long id, SimpleBilling billing) {
-        final SimpleBillingUpdate simpleBillingUpdate = new SimpleBillingUpdate(billing.name(), billing.description(),
-                billing.amount(), id, billing.user(), billing.service(), billing.payments());
-        final Billing mapped = this.updateBillingMapperStrategy.map(simpleBillingUpdate);
-        final Billing saved = this.repository.save(mapped);
-        return loadedBillingMapperStrategy.map(saved);
+    @Transactional
+    public LoadedBilling update(Long id, SimpleBilling data) {
+        final Billing billing = repository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Billing not found"));
+        // the edit deletes and recreates every payment, which would erase history of paid, canceled or failed ones
+        if (!billing.getPayments().stream().allMatch(PaymentSupport::isOpen)) {
+            throw new UnprocessableEntityException("Billing has payments that are not PENDING or IN_PROGRESS and cannot be edited");
+        }
+        final List<Payment> payments = simpleBillingMapper.payments(data.payments());
+        payments.forEach(payment -> payment.setBilling(billing));
+        if (data.name() != null) {
+            billing.setName(data.name());
+        }
+        if (data.amount() != null) {
+            billing.setAmount(data.amount());
+        }
+        billing.setDescription(data.description());
+        billing.setUserId(data.user());
+        billing.getPayments().clear();
+        billing.getPayments().addAll(payments);
+        billing.setInstallmentCount(payments.size());
+        return loadedBillingMapper.map(repository.save(billing));
     }
 
     /**

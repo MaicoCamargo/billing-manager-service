@@ -44,19 +44,16 @@ class BillingServiceImplTest {
     private BillingRepository repository;
 
     @Mock
-    private LoadedBillingMapperStrategy loadedBillingMapperStrategy;
+    private LoadedBillingMapper loadedBillingMapper;
 
     @Mock
-    private PaidBillingMapperStrategy paidBillingMapperStrategy;
+    private PaidBillingMapper paidBillingMapper;
 
     @Mock
-    private CreateBillingMapperStrategy createBillingMapperStrategy;
+    private CreateBillingMapper createBillingMapper;
 
     @Mock
-    private SimpleBillingMapperStrategy simpleBillingMapperStrategy;
-
-    @Mock
-    private UpdateBillingMapperStrategy updateBillingMapperStrategy;
+    private SimpleBillingMapper simpleBillingMapper;
 
     @InjectMocks
     private BillingServiceImpl billingService;

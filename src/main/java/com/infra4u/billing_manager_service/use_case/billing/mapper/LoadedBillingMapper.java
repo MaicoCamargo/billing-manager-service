@@ -2,7 +2,6 @@ package com.infra4u.billing_manager_service.use_case.billing.mapper;
 
 import com.infra4u.billing_manager_service.entity.Billing;
 import com.infra4u.billing_manager_service.entity.Payment;
-import com.infra4u.billing_manager_service.use_case.billing.BillingMapperStrategy;
 import com.infra4u.billing_manager_service.use_case.billing.model.response.*;
 import org.springframework.stereotype.Component;
 
@@ -15,9 +14,8 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Component
-public class LoadedBillingMapperStrategy implements BillingMapperStrategy<LoadedBilling, Billing> {
+public class LoadedBillingMapper {
 
-    @Override
     public LoadedBilling map(Billing billing) {
         List<LoadedPaymentSummary> payments = billing.getPayments().stream()
                 .collect(Collectors.groupingBy(payment -> payment.getPaymentType().getId()))

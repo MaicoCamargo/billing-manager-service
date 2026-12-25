@@ -37,11 +37,11 @@ class BillingControllerIntegrationTest {
                       "value": 300,
                       "installments": 2,
                       "type": "CREDIT_CARD",
-                      "expiresAt": "2026-10-28"
+                      "expiresAt": "%s"
                     }
                   ]
                 }
-                """.formatted(newOrderId);
+                """.formatted(newOrderId, java.time.LocalDate.now().plusMonths(2));
 
         // Act & Assert (Create)
         mockMvc.perform(post("/billings")
@@ -55,7 +55,7 @@ class BillingControllerIntegrationTest {
             .andExpect(jsonPath("$.content.amount").value(300))
             .andExpect(jsonPath("$.content.payments.length()").value(1))
             .andExpect(jsonPath("$.content.payments[0].installment").value(2))
-            .andExpect(jsonPath("$.content.payments[0].value").value(300))
+            .andExpect(jsonPath("$.content.payments[0].value").value(300.0))
             .andExpect(jsonPath("$.content.payments[0].status.name").value("IN_PROGRESS"))
             .andExpect(jsonPath("$.content.payments[0].status.id").value(7))
             .andDo(result -> {

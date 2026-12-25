@@ -59,7 +59,7 @@ class CreateSimpleBillingIntegrationTest {
             .andExpect(jsonPath("$.content.payments").isArray())
             .andExpect(jsonPath("$.content.payments.length()").value(2))
             // Validate individual payments
-            .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CREDIT_CARD')].value").value(150))
+            .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CREDIT_CARD')].value").value(150.0))
             .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CREDIT_CARD')].installment").value(8))
             .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CREDIT_CARD')].type.name").value("CREDIT_CARD"))
             .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CREDIT_CARD')].type.id").value(3))
@@ -68,7 +68,7 @@ class CreateSimpleBillingIntegrationTest {
             .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CREDIT_CARD')].status.id").value(7))
             .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CREDIT_CARD')].status.date").exists())
             
-            .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CASH_ON_DELIVERY')].value").value(100))
+            .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CASH_ON_DELIVERY')].value").value(100.0))
             .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CASH_ON_DELIVERY')].installment").value(1))
             .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CASH_ON_DELIVERY')].type.name").value("CASH_ON_DELIVERY"))
             .andExpect(jsonPath("$.content.payments[?(@.type.name == 'CASH_ON_DELIVERY')].type.id").value(1))
