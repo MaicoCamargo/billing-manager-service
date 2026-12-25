@@ -11,10 +11,11 @@ import java.util.List;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
+    /** Credit card payments due by {@code expirationDate} whose CURRENT (latest) status is PENDING(1) or IN_PROGRESS(7). */
     @Query("SELECT p FROM Payment p " +
-            "JOIN p.paymentStatuses ps " +
             "WHERE p.paymentType.id = 3 " +
-            "AND ps.status.id = 1 " +
-            "AND p.expirationDate <= :expirationDate")
+            "AND p.expirationDate <= :expirationDate " +
+            "AND (SELECT ps.status.id FROM PaymentStatus ps WHERE ps.payment = p " +
+            "     AND ps.id = (SELECT MAX(last.id) FROM PaymentStatus last WHERE last.payment = p)) IN (1, 7)")
     List<Payment> findPendingCreditCardPayments(@Param("expirationDate") LocalDateTime expirationDate);
 }

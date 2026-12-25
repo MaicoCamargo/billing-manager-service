@@ -40,19 +40,19 @@ public class BillingServiceImpl implements BillingService {
 
     @Override
     public LoadedBilling create(PaidBilling paid) {
-        Billing saved = repository.save(paidBillingMapperStrategy.map(paid));
+        Billing saved = repository.save(withFreeCode(paidBillingMapperStrategy.map(paid)));
         return loadedBillingMapperStrategy.map(saved);
     }
 
     @Override
     public LoadedBilling create(CreateBilling billing) {
-        final Billing save = repository.save(createBillingMapperStrategy.map(billing));
+        final Billing save = repository.save(withFreeCode(createBillingMapperStrategy.map(billing)));
         return loadedBillingMapperStrategy.map(save);
     }
 
     @Override
     public LoadedBilling create(SimpleBilling billing) {
-        final Billing saved = repository.save(simpleBillingMapperStrategy.map(billing));
+        final Billing saved = repository.save(withFreeCode(simpleBillingMapperStrategy.map(billing)));
         return loadedBillingMapperStrategy.map(saved);
     }
 
@@ -93,9 +93,23 @@ public class BillingServiceImpl implements BillingService {
 
     @Override
     public Void del(String code) {
-        final Page<Billing> billingOptional = repository.findByOrderId(code, Pageable.unpaged());
-        billingOptional.stream().findFirst().ifPresent(repository::delete);
+        final Page<Billing> found = repository.findByOrderId(code, Pageable.unpaged());
+        if (found.isEmpty()) {
+            throw new NotFoundException("Billing for order " + code + " not found");
+        }
+        if (found.getTotalElements() > 1) {
+            throw new UnprocessableEntityException("Order " + code + " matches more than one billing");
+        }
+        repository.delete(found.getContent().getFirst());
         return null;
+    }
+
+    /** The code is random and short: re-roll while another billing already uses it. */
+    private Billing withFreeCode(Billing billing) {
+        while (repository.findByCode(billing.getCode()).isPresent()) {
+            billing.setCode(Billing.newCode());
+        }
+        return billing;
     }
 
     @Override

@@ -10,10 +10,10 @@ import com.infra4u.billing_manager_service.use_case.payment_status.Statuses;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -22,25 +22,30 @@ public class PaymentStatusScheduler {
 
     private final PaymentRepository paymentRepository;
     private final TenantPropertySource tenantPropertySource;
+    private final PlatformTransactionManager transactionManager;
 
     @Scheduled(cron = "0 0 0 1 * ?")
-    @Transactional
     public void updatePendingPayments() {
+        // one transaction per tenant, opened AFTER the tenant is set: the connection comes from that tenant's pool
+        final TransactionTemplate tx = new TransactionTemplate(transactionManager);
         tenantPropertySource.loadTenantProperties().keySet().forEach(tenant -> {
             try {
                 TenantContext.setCurrentTenant(tenant);
-                LocalDate firstDayNextMonth = LocalDate.now().plusMonths(1).withDayOfMonth(1);
-                List<Payment> payments = paymentRepository.findPendingCreditCardPayments(firstDayNextMonth.atTime(23, 59, 59));
-
-                for (Payment payment : payments) {
-                    Status completedStatus = new Status(Statuses.COMPLETED.getId());
-                    PaymentStatus newStatus = new PaymentStatus(completedStatus, payment);
-                    payment.getPaymentStatuses().add(newStatus);
-                }
-                paymentRepository.saveAll(payments);
+                tx.executeWithoutResult(status -> completeDueCreditCardPayments());
             } finally {
                 TenantContext.setCurrentTenant(null);
             }
         });
+    }
+
+    /** Credit card payments whose due date is today or earlier become COMPLETED. */
+    private void completeDueCreditCardPayments() {
+        final List<Payment> payments = paymentRepository
+                .findPendingCreditCardPayments(LocalDate.now().atTime(23, 59, 59));
+        for (Payment payment : payments) {
+            payment.getPaymentStatuses()
+                    .add(new PaymentStatus(new Status(Statuses.COMPLETED.getId()), payment));
+        }
+        paymentRepository.saveAll(payments);
     }
 }

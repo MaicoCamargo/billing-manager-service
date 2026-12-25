@@ -31,6 +31,7 @@ public class Payment {
 
     @ManyToOne
     @JoinColumn(name = "billing_id")
+    @Getter
     @Setter
     private Billing billing;
 

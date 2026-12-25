@@ -8,16 +8,21 @@ import org.springframework.data.domain.Sort;
 import java.util.Objects;
 
 public interface PageFilterStrategy {
-    default Pageable map(PageFilter pageFilter){
-        if (Objects.isNull(pageFilter.page()) && Objects.isNull(pageFilter.size())) {
-            return Pageable.unpaged();
-        }
-        return PageRequest.of(pageFilter.page() <= 0  ? 0 : pageFilter.page() - 1, pageFilter.size());
+    int DEFAULT_SIZE = 10;
+    int MAX_SIZE = 100;
+
+    default Pageable map(PageFilter pageFilter) {
+        return map(pageFilter, Sort.unsorted());
     }
-    default Pageable map(PageFilter pageFilter, Sort sort){
+
+    /** No page and no size: everything. Otherwise a missing value gets a default and size is capped. */
+    default Pageable map(PageFilter pageFilter, Sort sort) {
         if (Objects.isNull(pageFilter.page()) && Objects.isNull(pageFilter.size())) {
             return Pageable.unpaged(sort);
         }
-        return PageRequest.of(pageFilter.page() <= 0  ? 0 : pageFilter.page() - 1, pageFilter.size());
+        final int page = Objects.isNull(pageFilter.page()) || pageFilter.page() <= 0 ? 0 : pageFilter.page() - 1;
+        final int size = Objects.isNull(pageFilter.size()) || pageFilter.size() <= 0
+                ? DEFAULT_SIZE : Math.min(pageFilter.size(), MAX_SIZE);
+        return PageRequest.of(page, size, sort);
     }
 }

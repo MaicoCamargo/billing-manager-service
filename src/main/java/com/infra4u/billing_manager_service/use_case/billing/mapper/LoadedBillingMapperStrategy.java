@@ -6,9 +6,12 @@ import com.infra4u.billing_manager_service.use_case.billing.BillingMapperStrateg
 import com.infra4u.billing_manager_service.use_case.billing.model.response.*;
 import org.springframework.stereotype.Component;
 
+import com.infra4u.billing_manager_service.use_case.payment_status.Statuses;
+
 import java.math.BigDecimal;
-import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Component
@@ -29,19 +32,23 @@ public class LoadedBillingMapperStrategy implements BillingMapperStrategy<Loaded
                             last.getInstallment(),
                             new LoadedType(last.getPaymentType().getName(), last.getPaymentType().getId()),
                             last.getExpirationDate(),
-                            LoadedStatus.of(paymentList.stream()
-                                    .flatMap(p -> p.getPaymentStatuses().stream())
-                                    .toList())
+                            groupStatus(paymentList)
                     );
                 })
                 .toList();
         return new LoadedBilling( billing.getName(), billing.getDescription(), billing.getAmount(), billing.getOrderId(), payments, billing.getCode());
     }
 
-    @Override
-    public Collection<LoadedBilling> map(Collection<Billing> billings) {
-        return billings.stream()
-                .map(this::map)
-                .collect(Collectors.toList());
+    /** The group is only COMPLETED when every installment is; otherwise show the latest unfinished status. */
+    private static LoadedStatus groupStatus(List<Payment> group) {
+        final List<LoadedStatus> current = group.stream()
+                .map(p -> LoadedStatus.of(p.getPaymentStatuses()))
+                .filter(Objects::nonNull)
+                .toList();
+        final Comparator<LoadedStatus> byDate = Comparator.comparing(LoadedStatus::date);
+        return current.stream()
+                .filter(s -> !Statuses.COMPLETED.getId().equals(s.id()))
+                .max(byDate)
+                .orElseGet(() -> current.stream().max(byDate).orElse(null));
     }
 }

@@ -2,6 +2,9 @@ package com.infra4u.billing_manager_service.service;
 
 import com.infra4u.billing_manager_service.entity.Billing;
 import com.infra4u.billing_manager_service.entity.Payment;
+import com.infra4u.billing_manager_service.entity.PaymentStatus;
+import com.infra4u.billing_manager_service.entity.Status;
+import com.infra4u.billing_manager_service.use_case.payment_status.Statuses;
 import com.infra4u.billing_manager_service.use_case.billing.BillingRepository;
 import com.infra4u.billing_manager_service.use_case.payment.PaymentRepository;
 import com.infra4u.billing_manager_service.use_case.payment.mapper.CreatePaymentMapperStrategy;
@@ -58,7 +61,7 @@ class PaymentServiceImplTest {
         billing.setAmount(billingAmount);
         billing.setPayments(new ArrayList<>());
 
-        when(billingRepository.findById(billingId)).thenReturn(Optional.of(billing));
+        when(billingRepository.findWithLockById(billingId)).thenReturn(Optional.of(billing));
 
         Payment payment = new Payment();
         when(createPaymentMapperStrategy.map(createPayment)).thenReturn(payment);
@@ -78,12 +81,34 @@ class PaymentServiceImplTest {
     }
 
     @Test
+    @DisplayName("Canceled payments do not count against the billing amount")
+    void create_ShouldIgnoreCanceledPayments() {
+        Billing billing = new Billing();
+        billing.setId(1L);
+        billing.setAmount(new BigDecimal("100.00"));
+        Payment canceled = new Payment();
+        canceled.setValue(new BigDecimal("100.00"));
+        canceled.setPaymentStatuses(List.of(new PaymentStatus(new Status(Statuses.CANCELED.getId(), "CANCELED"))));
+        billing.setPayments(List.of(canceled));
+        CreatePayment createPayment = new CreatePayment(1L, null, new BigDecimal("100.00"), null, null);
+        Payment payment = new Payment();
+
+        when(billingRepository.findWithLockById(1L)).thenReturn(Optional.of(billing));
+        when(createPaymentMapperStrategy.map(createPayment)).thenReturn(payment);
+        when(paymentRepository.save(payment)).thenReturn(payment);
+
+        paymentService.create(createPayment);
+
+        verify(paymentRepository).save(payment);
+    }
+
+    @Test
     @DisplayName("Should throw exception when billing not found")
     void create_ShouldThrowException_WhenBillingNotFound() {
         // Arrange
         Long billingId = 99L;
         CreatePayment createPayment = new CreatePayment(billingId, null, BigDecimal.TEN, null, null);
-        when(billingRepository.findById(billingId)).thenReturn(Optional.empty());
+        when(billingRepository.findWithLockById(billingId)).thenReturn(Optional.empty());
 
         // Act & Assert
         RuntimeException exception = assertThrows(RuntimeException.class, () -> paymentService.create(createPayment));
@@ -104,7 +129,7 @@ class PaymentServiceImplTest {
         billing.setAmount(billingAmount);
         billing.setPayments(new ArrayList<>());
 
-        when(billingRepository.findById(billingId)).thenReturn(Optional.of(billing));
+        when(billingRepository.findWithLockById(billingId)).thenReturn(Optional.of(billing));
 
         // Act & Assert
         RuntimeException exception = assertThrows(RuntimeException.class, () -> paymentService.create(createPayment));
@@ -130,7 +155,7 @@ class PaymentServiceImplTest {
         existingPayment.setValue(existingPaymentValue);
         billing.setPayments(List.of(existingPayment));
 
-        when(billingRepository.findById(billingId)).thenReturn(Optional.of(billing));
+        when(billingRepository.findWithLockById(billingId)).thenReturn(Optional.of(billing));
 
         // Act & Assert
         RuntimeException exception = assertThrows(RuntimeException.class, () -> paymentService.create(createPayment));

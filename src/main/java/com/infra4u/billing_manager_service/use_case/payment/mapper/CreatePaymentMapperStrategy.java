@@ -7,9 +7,7 @@ import com.infra4u.billing_manager_service.use_case.payment.model.request.Create
 import com.infra4u.billing_manager_service.use_case.payment_status.Statuses;
 import org.springframework.stereotype.Component;
 
-import java.util.Collection;
 import java.util.Collections;
-import java.util.stream.Collectors;
 
 @Component
 public class CreatePaymentMapperStrategy implements PaymentMapperStrategy<Payment, CreatePayment> {
@@ -30,10 +28,4 @@ public class CreatePaymentMapperStrategy implements PaymentMapperStrategy<Paymen
         payment.setBilling(billing);
 
         return payment;
-    }
-
-    @Override
-    public Collection<Payment> map(Collection<CreatePayment> data) {
-        return data.stream().map(this::map).collect(Collectors.toList());
-    }
-}
+    }}

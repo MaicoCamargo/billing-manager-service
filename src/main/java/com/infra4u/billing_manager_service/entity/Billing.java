@@ -8,8 +8,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Random;
-import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Entity
 @NoArgsConstructor
@@ -83,15 +82,14 @@ public class Billing {
         this.createdAt = LocalDateTime.now();
         payments.forEach(payment -> payment.setBilling(this));
         this.payments = payments;
-        this.code = generateUniqueCode();
+        this.code = newCode();
     }
 
-    private String generateUniqueCode() {
+    public static String newCode() {
         StringBuilder codeBuilder = new StringBuilder("B");
-        Random random = new Random();
         String characters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
         for (int i = 0; i < 5; i++) {
-            int index = random.nextInt(characters.length());
+            int index = ThreadLocalRandom.current().nextInt(characters.length());
             codeBuilder.append(characters.charAt(index));
         }
         return codeBuilder.toString();
