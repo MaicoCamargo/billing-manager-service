@@ -8,16 +8,17 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Objects;
 
-public record LoadedBilling (String name, String description, BigDecimal amount, String order, Collection<LoadedPaymentSummary> payments, Statuses status, String code) {
+public record LoadedBilling (String name, String description, BigDecimal amount, String order, Collection<LoadedPaymentSummary> payments, Statuses status, String code, LocalDateTime createdAt) {
     public LoadedBilling(
             String name,
             String description,
             BigDecimal amount,
             String order,
             Collection<LoadedPaymentSummary> payments,
-            String code
+            String code,
+            LocalDateTime createdAt
     ) {
-        this(name, description, amount, order, payments, calculateStatus(payments, amount), code);
+        this(name, description, amount, order, payments, calculateStatus(payments, amount), code, createdAt);
     }
     private static Statuses calculateStatus(Collection<LoadedPaymentSummary> payments, BigDecimal amount) {
         if (Objects.isNull(payments) || payments.isEmpty()) {
