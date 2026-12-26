@@ -99,6 +99,8 @@ public class MultitenantConfiguration {
             Properties properties = entry.getValue();
             log.info("Creating data source for tenant: {}", tenantId);
             HikariDataSource dataSource = createHikariDataSource(tenantId, properties);
+            // fail fast: better not to start than to serve a tenant with the wrong schema
+            TenantMigrations.migrate(dataSource);
             dataSources.put(tenantId, dataSource);
         }
 

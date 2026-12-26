@@ -1,6 +1,5 @@
 -- Payment gets a public code (P + 7 chars); clients use it instead of the database id.
--- Run once on EACH tenant database BEFORE deploying this version (ddl-auto is none in production).
-BEGIN;
+-- Applied automatically at startup by Flyway (every tenant database). Safe to re-run: every step is idempotent.
 
 ALTER TABLE payment ADD COLUMN IF NOT EXISTS code varchar(8);
 
@@ -24,8 +23,3 @@ BEGIN
 END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_payment_code ON payment (code);
-
--- Billing code was only unique when Hibernate created the table with ddl-auto=update; make sure it is.
-CREATE UNIQUE INDEX IF NOT EXISTS ux_billing_code ON billing (code);
-
-COMMIT;
