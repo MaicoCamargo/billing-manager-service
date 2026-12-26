@@ -63,6 +63,16 @@ class BillingServiceImplUpdateTest {
     }
 
     @Test
+    @DisplayName("An edit without payments is refused instead of dropping the existing ones")
+    void refusesEditWithoutPayments() {
+        final Billing billing = billingWith(Statuses.PENDING);
+        final SimpleBilling empty = new SimpleBilling("new", "d", new BigDecimal("20.00"), "o", 1L, 1L, List.of());
+
+        assertEquals("PAYMENTS_REQUIRED", assertThrows(UnprocessableEntityException.class, () -> service.update(1L, empty)).getCode());
+        assertEquals(1, billing.getPayments().size());
+    }
+
+    @Test
     @DisplayName("Billing with a COMPLETED or CANCELED payment cannot be edited")
     void refusesNonOpenBilling() {
         for (Statuses status : new Statuses[]{Statuses.COMPLETED, Statuses.CANCELED}) {

@@ -173,6 +173,10 @@ public class BillingServiceImpl implements BillingService {
     public LoadedBilling update(Long id, SimpleBilling data) {
         final Billing billing = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Billing not found"));
+        // creating without payments is allowed, but an edit replaces them all: an empty list would silently drop every installment
+        if (data.payments() == null || data.payments().isEmpty()) {
+            throw new UnprocessableEntityException("PAYMENTS_REQUIRED", "An edit must carry the billing payments");
+        }
         // the edit deletes and recreates every payment, which would erase history of paid, canceled or failed ones
         if (!billing.getPayments().stream().allMatch(PaymentSupport::isOpen)) {
             throw new UnprocessableEntityException("BILLING_NOT_EDITABLE", "Billing has payments that are not PENDING or IN_PROGRESS and cannot be edited");
