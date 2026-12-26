@@ -85,4 +85,31 @@ class CreateSimpleBillingIntegrationTest {
             });
     }
 
+
+    @Test
+    @DisplayName("A billing created without payments is PENDING and can get its payments by a later edit")
+    void createWithoutPaymentsThenEdit() throws Exception {
+        String clientId = "test-client-id";
+        String created = mockMvc.perform(post("/billings/simple")
+                .header("X-Client-ID", clientId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": \"No payments yet\", \"amount\": 100, \"order\": \"no-payments-order\", \"payments\": []}")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.status").value("PENDING"))
+            .andExpect(jsonPath("$.content.payments.length()").value(0))
+            .andReturn().getResponse().getContentAsString();
+        String code = com.jayway.jsonpath.JsonPath.read(created, "$.content.code");
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/billings/code/" + code)
+                .header("X-Client-ID", clientId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": \"No payments yet\", \"amount\": 100, \"order\": \"no-payments-order\","
+                        + " \"payments\": [{\"type\": \"BANK_SLIP\", \"value\": 100, \"installments\": 2}]}")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.code").value(code))
+            .andExpect(jsonPath("$.content.payments[0].installments.length()").value(2));
+    }
+
 }

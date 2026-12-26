@@ -11,6 +11,6 @@ public record SimpleBilling(String name,
                             String order,
                             Long user,
                             Long service,
-                            @NotEmpty @Valid List<SimplePayment> payments) {
+                            @Valid List<SimplePayment> payments) {
 
 }

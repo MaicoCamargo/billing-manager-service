@@ -18,6 +18,15 @@ class SimpleBillingMapperTest {
     private final SimpleBillingMapper mapper = new SimpleBillingMapper();
 
     @Test
+    @DisplayName("A billing can be created without payments (empty or null list)")
+    void createsBillingWithoutPayments() {
+        for (List<SimplePayment> none : java.util.Arrays.asList(List.<SimplePayment>of(), null)) {
+            Billing billing = mapper.map(new SimpleBilling("Test", "Desc", new BigDecimal("10.00"), "order-1", 1L, 1L, none));
+            assertEquals(0, billing.getPayments().size());
+        }
+    }
+
+    @Test
     @DisplayName("Verify installments are distributed evenly")
     void verifyEvenInstallmentDistribution() {
         // Request: 10.00 / 3 installments

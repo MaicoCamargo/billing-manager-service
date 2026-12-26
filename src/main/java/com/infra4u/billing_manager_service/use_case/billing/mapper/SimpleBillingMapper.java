@@ -32,6 +32,10 @@ public class SimpleBillingMapper {
     /** Installments of every requested payment, with their due dates and initial statuses. */
     public List<Payment> payments(List<SimplePayment> requested) {
         final List<Payment> payments = new ArrayList<>();
+        // a billing may be created before its payments are known; they are added later by an edit
+        if (requested == null) {
+            return payments;
+        }
         requested.forEach(payment -> {
             for (int i = 1; i <= payment.installments(); i++) {
                 final LocalDateTime due = dueDate(i);
