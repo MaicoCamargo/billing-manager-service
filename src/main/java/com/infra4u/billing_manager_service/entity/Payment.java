@@ -21,6 +21,11 @@ public class Payment {
     @Setter
     private Long id;
 
+    @Column(unique = true, length = 8)
+    @Getter
+    @Setter
+    private String code;
+
     @Getter
     @Setter
     private BigDecimal value;
@@ -88,5 +93,16 @@ public class Payment {
         PaymentStatus status = new PaymentStatus(new Status(statusType.getId(), statusType.name()));
         status.setPayment(this);
         this.paymentStatuses = Collections.singletonList(status);
+    }
+
+    public static String newCode() {
+        return Codes.random("P", 7);
+    }
+
+    @PrePersist
+    void ensureCode() {
+        if (code == null) {
+            code = newCode();
+        }
     }
 }

@@ -12,7 +12,7 @@ public class LoadedPaymentMapper {
 
     public LoadedPayment map(Payment data) {
         return new LoadedPayment(
-                data.getId(),
+                data.getCode(),
                 LoadedStatus.of(data.getPaymentStatuses()),
                 data.getValue(),
                 Types.getById(data.getPaymentType().getId()),

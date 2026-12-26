@@ -38,7 +38,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public LoadedPayment update(UpdatePayment data) {
-        final Payment payment = paymentRepository.findById(data.id())
+        final Payment payment = paymentRepository.findByCode(data.code())
                 .orElseThrow(() -> new NotFoundException("Payment not found"));
 
         final Statuses status = Statuses.getById(data.status().getId());
@@ -62,12 +62,18 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public LoadedPayment create(CreatePayment data) {
         // row lock on the billing: two concurrent creates cannot both pass the limit check
-        final Billing billing = billingRepository.findWithLockById(data.billing())
+        final Billing billing = billingRepository.findWithLockByCode(data.billing())
                 .orElseThrow(() -> new NotFoundException("Billing not found"));
         if (total(billing).add(data.value()).compareTo(billing.getAmount()) > 0) {
             throw new UnprocessableEntityException("PAYMENT_EXCEEDS_BILLING_AMOUNT", EXCEEDS);
         }
-        final Payment saved = paymentRepository.save(createPaymentMapper.map(data));
+        final Payment payment = createPaymentMapper.map(data);
+        payment.setBilling(billing);
+        // shortcut: free-code check is not atomic, the unique index is the backstop (a clash is a 500, odds ~1 in 2.7e10), upgrade if volume grows
+        do {
+            payment.setCode(Payment.newCode());
+        } while (paymentRepository.existsByCode(payment.getCode()));
+        final Payment saved = paymentRepository.save(payment);
         return loadedPaymentMapper.map(saved);
     }
 

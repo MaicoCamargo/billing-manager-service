@@ -38,6 +38,6 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
     Optional<Billing> findByCode(String code);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT b FROM Billing b WHERE b.id = :id")
-    Optional<Billing> findWithLockById(@Param("id") Long id);
+    @Query("SELECT b FROM Billing b WHERE b.code = :code")
+    Optional<Billing> findWithLockByCode(@Param("code") String code);
 }

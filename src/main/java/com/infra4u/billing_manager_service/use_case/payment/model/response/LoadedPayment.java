@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record LoadedPayment(
-        @NotNull @NotBlank Long id,
+        @NotBlank String code,
         @NotNull @NotBlank LoadedStatus status,
         @NotNull @NotBlank BigDecimal value,
         @NotNull @NotBlank Types type,

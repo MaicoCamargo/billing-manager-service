@@ -24,7 +24,9 @@ class LoadedBillingMapperTest {
         PaymentType cashType = new PaymentType("CASH", 2L);
 
         Payment p1 = new Payment(BigDecimal.valueOf(100), 1, cardType, LocalDateTime.now());
-        Payment p2 = new Payment(BigDecimal.valueOf(50), 1, cardType, LocalDateTime.now());
+        p1.setCode("PAAAAAAA");
+        Payment p2 = new Payment(BigDecimal.valueOf(50), 2, cardType, LocalDateTime.now());
+        p2.setCode("PBBBBBBB");
         Payment p3 = new Payment(BigDecimal.valueOf(30), 1, cashType, LocalDateTime.now());
 
         Billing billing = new Billing();
@@ -45,6 +47,9 @@ class LoadedBillingMapperTest {
                 .findFirst()
                 .orElseThrow();
         assertEquals(new BigDecimal("150"), cardGroup.value());
+        // one entry per installment, ordered, each with its own public code and never the database id
+        assertEquals(java.util.List.of("PAAAAAAA", "PBBBBBBB"),
+                cardGroup.installments().stream().map(i -> i.code()).toList());
 
         LoadedPaymentSummary cashGroup = result.payments().stream()
                 .filter(p -> p.type().id().equals(2L))

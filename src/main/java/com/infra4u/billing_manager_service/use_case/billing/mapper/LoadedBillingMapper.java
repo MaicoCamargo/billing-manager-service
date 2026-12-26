@@ -30,11 +30,20 @@ public class LoadedBillingMapper {
                             last.getInstallment(),
                             new LoadedType(last.getPaymentType().getName(), last.getPaymentType().getId()),
                             last.getExpirationDate(),
-                            groupStatus(paymentList)
+                            groupStatus(paymentList),
+                            installments(paymentList)
                     );
                 })
                 .toList();
         return new LoadedBilling( billing.getName(), billing.getDescription(), billing.getAmount(), billing.getOrderId(), payments, billing.getCode(), billing.getCreatedAt());
+    }
+
+    private static List<LoadedInstallment> installments(List<Payment> group) {
+        return group.stream()
+                .sorted(Comparator.comparing(Payment::getInstallment, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(p -> new LoadedInstallment(p.getCode(), p.getInstallment(), p.getValue(), p.getExpirationDate(),
+                        LoadedStatus.of(p.getPaymentStatuses())))
+                .toList();
     }
 
     /** The group is only COMPLETED when every installment is; otherwise show the latest unfinished status. */
