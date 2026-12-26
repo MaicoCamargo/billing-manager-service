@@ -15,12 +15,11 @@ public interface BillingService {
     LoadedBilling create(PaidBilling paid);
     LoadedBilling create(CreateBilling billing);
     LoadedBilling create(SimpleBilling billing);
-    LoadedBilling loadById(Long id);
+    LoadedBilling loadByCode(String code);
     Page<LoadedBilling> loadByOrder(String order);
     Page<LoadedBilling> loadByService(Long service, PageFilter pageFilter);
     Page<LoadedBilling> loadByService(Long service, LoadBillingQueryParams pageFilter);
     LoadedBilling loadByServiceAndOrder(Long service, String order);
-    LoadedBilling update(Long id, SimpleBilling billing);
     LoadedBilling update(String code, SimpleBilling billing);
     Void cancel(String code);
     Void del(String code);
