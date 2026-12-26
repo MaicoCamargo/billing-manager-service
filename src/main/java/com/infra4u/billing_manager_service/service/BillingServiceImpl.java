@@ -98,7 +98,7 @@ public class BillingServiceImpl implements BillingService {
             throw new NotFoundException("Billing for order " + code + " not found");
         }
         if (found.getTotalElements() > 1) {
-            throw new UnprocessableEntityException("Order " + code + " matches more than one billing");
+            throw new UnprocessableEntityException("MULTIPLE_BILLINGS_FOR_ORDER", "Order " + code + " matches more than one billing");
         }
         repository.delete(found.getContent().getFirst());
         return null;
@@ -168,7 +168,7 @@ public class BillingServiceImpl implements BillingService {
                 .orElseThrow(() -> new NotFoundException("Billing not found"));
         // the edit deletes and recreates every payment, which would erase history of paid, canceled or failed ones
         if (!billing.getPayments().stream().allMatch(PaymentSupport::isOpen)) {
-            throw new UnprocessableEntityException("Billing has payments that are not PENDING or IN_PROGRESS and cannot be edited");
+            throw new UnprocessableEntityException("BILLING_NOT_EDITABLE", "Billing has payments that are not PENDING or IN_PROGRESS and cannot be edited");
         }
         final List<Payment> payments = simpleBillingMapper.payments(data.payments());
         payments.forEach(payment -> payment.setBilling(billing));
@@ -199,6 +199,6 @@ public class BillingServiceImpl implements BillingService {
             final Billing billing = first.get();
             return this.update(billing.getId(), data);
         }
-        throw new UnprocessableEntityException("BillingServiceImpl::update " + code);
+        throw new UnprocessableEntityException("BILLING_NOT_FOUND", "Billing with code " + code + " not found");
     }
 }

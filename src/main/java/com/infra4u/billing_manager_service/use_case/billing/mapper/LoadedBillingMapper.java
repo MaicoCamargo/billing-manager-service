@@ -34,7 +34,7 @@ public class LoadedBillingMapper {
                     );
                 })
                 .toList();
-        return new LoadedBilling( billing.getName(), billing.getDescription(), billing.getAmount(), billing.getOrderId(), payments, billing.getCode());
+        return new LoadedBilling( billing.getName(), billing.getDescription(), billing.getAmount(), billing.getOrderId(), payments, billing.getCode(), billing.getCreatedAt());
     }
 
     /** The group is only COMPLETED when every installment is; otherwise show the latest unfinished status. */

@@ -28,7 +28,8 @@ public class ControllerExceptionHandler {
     public Wrapper<ErrorMessage> unprocessableEntityException(UnprocessableEntityException unprocessableEntityException, WebRequest request) {
         ErrorMessage message = new ErrorMessage(
                 unprocessableEntityException.getMessage(),
-                request.getDescription(false));
+                request.getDescription(false),
+                unprocessableEntityException.getCode());
 
         return Wrapper.of(message, Metadata.of("Request processed with error"));
     }

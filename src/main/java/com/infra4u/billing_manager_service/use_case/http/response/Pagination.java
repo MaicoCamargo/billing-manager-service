@@ -12,8 +12,11 @@ public record Pagination(
         int totalItemPage
 ) {
     public static Pagination of(Page<?> page){
-        int prevPage = page.getNumber() > 0 ? page.getNumber() - 1 : 0;
-        int nextPage = page.getTotalPages() > 0 ? page.getNumber() + 1 : page.getTotalPages();
-        return new Pagination((int) page.getTotalElements(), page.getTotalPages(), prevPage, nextPage, page.getSize(), page.getTotalPages(), page.getNumberOfElements() );
+        // pages are 1-based, like the page request parameter; 0 means no pages at all
+        final int last = page.getTotalPages();
+        final int current = last == 0 ? 0 : page.getNumber() + 1;
+        final int prevPage = Math.max(current - 1, last == 0 ? 0 : 1);
+        final int nextPage = Math.min(current + 1, last);
+        return new Pagination((int) page.getTotalElements(), last, prevPage, nextPage, page.getSize(), current, page.getNumberOfElements());
     }
 }

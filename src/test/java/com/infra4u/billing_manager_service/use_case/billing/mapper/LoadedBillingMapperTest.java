@@ -31,12 +31,14 @@ class LoadedBillingMapperTest {
         billing.setId(1L);
         billing.setAmount(BigDecimal.valueOf(180));
         billing.setPayments(Arrays.asList(p1, p2, p3));
+        org.springframework.test.util.ReflectionTestUtils.setField(billing, "createdAt", LocalDateTime.of(2026, 1, 2, 3, 4));
 
         // Act
         LoadedBilling result = mapper.map(billing);
 
         // Assert
         assertEquals(2, result.payments().size());
+        assertEquals(LocalDateTime.of(2026, 1, 2, 3, 4), result.createdAt());
         
         LoadedPaymentSummary cardGroup = result.payments().stream()
                 .filter(p -> p.type().id().equals(1L))

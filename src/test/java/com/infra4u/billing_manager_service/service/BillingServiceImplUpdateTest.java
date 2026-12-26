@@ -67,7 +67,7 @@ class BillingServiceImplUpdateTest {
     void refusesNonOpenBilling() {
         for (Statuses status : new Statuses[]{Statuses.COMPLETED, Statuses.CANCELED}) {
             billingWith(status);
-            assertThrows(UnprocessableEntityException.class, () -> service.update(1L, update()));
+            assertEquals("BILLING_NOT_EDITABLE", assertThrows(UnprocessableEntityException.class, () -> service.update(1L, update())).getCode());
         }
     }
 }

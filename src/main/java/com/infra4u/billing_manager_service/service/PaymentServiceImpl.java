@@ -53,7 +53,7 @@ public class PaymentServiceImpl implements PaymentService {
         // the new value is already applied to the managed payment, so the sum below includes it
         if (Objects.nonNull(data.value()) && Objects.nonNull(payment.getBilling())
                 && total(payment.getBilling()).compareTo(payment.getBilling().getAmount()) > 0) {
-            throw new UnprocessableEntityException(EXCEEDS);
+            throw new UnprocessableEntityException("PAYMENT_EXCEEDS_BILLING_AMOUNT", EXCEEDS);
         }
         return loadedPaymentMapper.map(paymentRepository.save(payment));
     }
@@ -65,7 +65,7 @@ public class PaymentServiceImpl implements PaymentService {
         final Billing billing = billingRepository.findWithLockById(data.billing())
                 .orElseThrow(() -> new NotFoundException("Billing not found"));
         if (total(billing).add(data.value()).compareTo(billing.getAmount()) > 0) {
-            throw new UnprocessableEntityException(EXCEEDS);
+            throw new UnprocessableEntityException("PAYMENT_EXCEEDS_BILLING_AMOUNT", EXCEEDS);
         }
         final Payment saved = paymentRepository.save(createPaymentMapper.map(data));
         return loadedPaymentMapper.map(saved);
