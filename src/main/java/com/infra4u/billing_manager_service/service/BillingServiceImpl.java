@@ -14,12 +14,14 @@ import com.infra4u.billing_manager_service.use_case.payment_status.Statuses;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -40,19 +42,19 @@ public class BillingServiceImpl implements BillingService {
 
     @Override
     public LoadedBilling create(PaidBilling paid) {
-        Billing saved = repository.save(withFreeCode(paidBillingMapper.map(paid)));
+        Billing saved = saveWithFreeCodes(() -> paidBillingMapper.map(paid));
         return loadedBillingMapper.map(saved);
     }
 
     @Override
     public LoadedBilling create(CreateBilling billing) {
-        final Billing save = repository.save(withFreeCode(createBillingMapper.map(billing)));
+        final Billing save = saveWithFreeCodes(() -> createBillingMapper.map(billing));
         return loadedBillingMapper.map(save);
     }
 
     @Override
     public LoadedBilling create(SimpleBilling billing) {
-        final Billing saved = repository.save(withFreeCode(simpleBillingMapper.map(billing)));
+        final Billing saved = saveWithFreeCodes(() -> simpleBillingMapper.map(billing));
         return loadedBillingMapper.map(saved);
     }
 
@@ -104,12 +106,17 @@ public class BillingServiceImpl implements BillingService {
         return null;
     }
 
-    /** The code is random and short: re-roll while another billing already uses it. */
-    private Billing withFreeCode(Billing billing) {
-        while (repository.findByCode(billing.getCode()).isPresent()) {
-            billing.setCode(Billing.newCode());
+    /** A fresh billing (new codes) per attempt: the unique index rejects a duplicate code, so just try again. */
+    private Billing saveWithFreeCodes(Supplier<Billing> factory) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return repository.save(factory.get());
+            } catch (DataIntegrityViolationException e) {
+                if (attempt == 5) {
+                    throw e;
+                }
+            }
         }
-        return billing;
     }
 
     @Override

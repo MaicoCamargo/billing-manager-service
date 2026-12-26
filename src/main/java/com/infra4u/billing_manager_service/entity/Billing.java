@@ -8,7 +8,6 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Entity
 @NoArgsConstructor
@@ -86,12 +85,13 @@ public class Billing {
     }
 
     public static String newCode() {
-        StringBuilder codeBuilder = new StringBuilder("B");
-        String characters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-        for (int i = 0; i < 5; i++) {
-            int index = ThreadLocalRandom.current().nextInt(characters.length());
-            codeBuilder.append(characters.charAt(index));
+        return Codes.random("B", 5);
+    }
+
+    @PrePersist
+    void ensureCode() {
+        if (code == null) {
+            code = newCode();
         }
-        return codeBuilder.toString();
     }
 }

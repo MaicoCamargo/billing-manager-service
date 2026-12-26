@@ -47,18 +47,18 @@ class PaymentServiceImplTest {
     @DisplayName("Should create payment successfully")
     void create_ShouldCreatePayment_WhenValid() {
         // Arrange
-        Long billingId = 1L;
+        String billingId = "B1";
         BigDecimal billingAmount = new BigDecimal("100.00");
         BigDecimal paymentValue = new BigDecimal("50.00");
         // CreatePayment(billing, status, value, type, expirationDate)
         CreatePayment createPayment = new CreatePayment(billingId, null, paymentValue, null, null);
 
         Billing billing = new Billing();
-        billing.setId(billingId);
+        billing.setCode(billingId);
         billing.setAmount(billingAmount);
         billing.setPayments(new ArrayList<>());
 
-        when(billingRepository.findWithLockById(billingId)).thenReturn(Optional.of(billing));
+        when(billingRepository.findWithLockByCode(billingId)).thenReturn(Optional.of(billing));
 
         Payment payment = new Payment();
         when(createPaymentMapper.map(createPayment)).thenReturn(payment);
@@ -66,7 +66,7 @@ class PaymentServiceImplTest {
 
         // LoadedPayment: id, status, value, type, installment, createdAt,
         // expirationDate
-        LoadedPayment loadedPayment = new LoadedPayment(1L, null, null, null, null, null, null);
+        LoadedPayment loadedPayment = new LoadedPayment("P1", null, null, null, null, null, null);
         when(loadedPaymentMapper.map(payment)).thenReturn(loadedPayment);
 
         // Act
@@ -87,10 +87,10 @@ class PaymentServiceImplTest {
         canceled.setValue(new BigDecimal("100.00"));
         canceled.setPaymentStatuses(List.of(new PaymentStatus(new Status(Statuses.CANCELED.getId(), "CANCELED"))));
         billing.setPayments(List.of(canceled));
-        CreatePayment createPayment = new CreatePayment(1L, null, new BigDecimal("100.00"), null, null);
+        CreatePayment createPayment = new CreatePayment("B1", null, new BigDecimal("100.00"), null, null);
         Payment payment = new Payment();
 
-        when(billingRepository.findWithLockById(1L)).thenReturn(Optional.of(billing));
+        when(billingRepository.findWithLockByCode("B1")).thenReturn(Optional.of(billing));
         when(createPaymentMapper.map(createPayment)).thenReturn(payment);
         when(paymentRepository.save(payment)).thenReturn(payment);
 
@@ -103,9 +103,9 @@ class PaymentServiceImplTest {
     @DisplayName("Should throw exception when billing not found")
     void create_ShouldThrowException_WhenBillingNotFound() {
         // Arrange
-        Long billingId = 99L;
+        String billingId = "B1";
         CreatePayment createPayment = new CreatePayment(billingId, null, BigDecimal.TEN, null, null);
-        when(billingRepository.findWithLockById(billingId)).thenReturn(Optional.empty());
+        when(billingRepository.findWithLockByCode(billingId)).thenReturn(Optional.empty());
 
         // Act & Assert
         RuntimeException exception = assertThrows(RuntimeException.class, () -> paymentService.create(createPayment));
@@ -116,17 +116,17 @@ class PaymentServiceImplTest {
     @DisplayName("Should throw exception when total payment amount exceeds billing amount (initial payment)")
     void create_ShouldThrowException_WhenExceedsBillingAmount_Initial() {
         // Arrange
-        Long billingId = 1L;
+        String billingId = "B1";
         BigDecimal billingAmount = new BigDecimal("100.00");
         BigDecimal paymentValue = new BigDecimal("101.00");
         CreatePayment createPayment = new CreatePayment(billingId, null, paymentValue, null, null);
 
         Billing billing = new Billing();
-        billing.setId(billingId);
+        billing.setCode(billingId);
         billing.setAmount(billingAmount);
         billing.setPayments(new ArrayList<>());
 
-        when(billingRepository.findWithLockById(billingId)).thenReturn(Optional.of(billing));
+        when(billingRepository.findWithLockByCode(billingId)).thenReturn(Optional.of(billing));
 
         // Act & Assert
         RuntimeException exception = assertThrows(RuntimeException.class, () -> paymentService.create(createPayment));
@@ -137,7 +137,7 @@ class PaymentServiceImplTest {
     @DisplayName("Should throw exception when total payment amount exceeds billing amount (subsequent payment)")
     void create_ShouldThrowException_WhenExceedsBillingAmount_Subsequent() {
         // Arrange
-        Long billingId = 1L;
+        String billingId = "B1";
         BigDecimal billingAmount = new BigDecimal("100.00");
         BigDecimal existingPaymentValue = new BigDecimal("60.00");
         BigDecimal newPaymentValue = new BigDecimal("50.00"); // 60 + 50 = 110 > 100
@@ -145,14 +145,14 @@ class PaymentServiceImplTest {
         CreatePayment createPayment = new CreatePayment(billingId, null, newPaymentValue, null, null);
 
         Billing billing = new Billing();
-        billing.setId(billingId);
+        billing.setCode(billingId);
         billing.setAmount(billingAmount);
 
         Payment existingPayment = new Payment();
         existingPayment.setValue(existingPaymentValue);
         billing.setPayments(List.of(existingPayment));
 
-        when(billingRepository.findWithLockById(billingId)).thenReturn(Optional.of(billing));
+        when(billingRepository.findWithLockByCode(billingId)).thenReturn(Optional.of(billing));
 
         // Act & Assert
         RuntimeException exception = assertThrows(RuntimeException.class, () -> paymentService.create(createPayment));
@@ -164,11 +164,11 @@ class PaymentServiceImplTest {
     void update_ShouldUpdatePayment() {
         // Arrange
         // UpdatePayment: id, status, value, type
-        UpdatePayment updatePayment = new UpdatePayment(1L, Statuses.COMPLETED, null, null);
+        UpdatePayment updatePayment = new UpdatePayment("P1", Statuses.COMPLETED, null, null);
         Payment payment = new Payment();
         payment.setPaymentStatuses(new ArrayList<>());
 
-        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByCode("P1")).thenReturn(Optional.of(payment));
         when(paymentRepository.save(payment)).thenReturn(payment);
         when(loadedPaymentMapper.map(payment)).thenReturn(null);
 

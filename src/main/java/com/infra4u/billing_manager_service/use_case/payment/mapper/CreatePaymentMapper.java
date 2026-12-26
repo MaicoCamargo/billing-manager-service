@@ -21,9 +21,6 @@ public class CreatePaymentMapper {
 
         final Payment payment = new Payment(data.value(), 1, paymentType, data.expirationDate(), Collections.singletonList(paymentStatus));
 
-        final Billing billing = new Billing();
-        billing.setId(data.billing());
-        payment.setBilling(billing);
 
         return payment;
     }}

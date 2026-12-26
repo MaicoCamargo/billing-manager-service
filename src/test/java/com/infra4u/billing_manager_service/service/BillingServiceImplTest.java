@@ -73,6 +73,22 @@ class BillingServiceImplTest {
     }
 
     @Test
+    @DisplayName("A code clash on create builds a fresh billing and tries again")
+    void create_RetriesWithNewBilling_WhenCodeClashes() {
+        com.infra4u.billing_manager_service.use_case.billing.model.request.SimpleBilling request =
+                new com.infra4u.billing_manager_service.use_case.billing.model.request.SimpleBilling(null, null, java.math.BigDecimal.TEN, "o", 1L, 1L, List.of());
+        when(simpleBillingMapper.map(request)).thenReturn(new Billing(), new Billing());
+        when(repository.save(any(Billing.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate code"))
+                .thenReturn(testBilling);
+
+        billingService.create(request);
+
+        verify(simpleBillingMapper, times(2)).map(request);
+        verify(repository, times(2)).save(any(Billing.class));
+    }
+
+    @Test
     @DisplayName("Should successfully cancel billing with payments and add CANCELED status to each payment")
     void cancel_WithPayments_ShouldAddCanceledStatusToAllPayments() {
         // Arrange
