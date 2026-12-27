@@ -120,12 +120,9 @@ public class BillingServiceImpl implements BillingService {
     }
 
     @Override
-    public LoadedBilling loadById(Long id) {
-        final Optional<Billing> byId = repository.findById(id);
-        if (byId.isEmpty()) {
-            throw new NotFoundException("Billing with id " + id + " not found");
-        }
-        return loadedBillingMapper.map(byId.get());
+    public LoadedBilling loadByCode(String code) {
+        return loadedBillingMapper.map(repository.findByCode(code)
+                .orElseThrow(() -> new NotFoundException("Billing with code " + code + " not found")));
     }
 
     @Override
@@ -168,11 +165,17 @@ public class BillingServiceImpl implements BillingService {
         return loadedBillingMapper.map(byServiceIdAndOrderId);
     }
 
+    /**
+     * update billing payment and amount by code
+     * @param code billing code
+     * @param data new values
+     * @return updated values
+     */
     @Override
     @Transactional
-    public LoadedBilling update(Long id, SimpleBilling data) {
-        final Billing billing = repository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Billing not found"));
+    public LoadedBilling update(String code, SimpleBilling data) {
+        final Billing billing = repository.findByCode(code)
+                .orElseThrow(() -> new UnprocessableEntityException("BILLING_NOT_FOUND", "Billing with code " + code + " not found"));
         // creating without payments is allowed, but an edit replaces them all: an empty list would silently drop every installment
         if (data.payments() == null || data.payments().isEmpty()) {
             throw new UnprocessableEntityException("PAYMENTS_REQUIRED", "An edit must carry the billing payments");
@@ -195,21 +198,5 @@ public class BillingServiceImpl implements BillingService {
         billing.getPayments().addAll(payments);
         billing.setInstallmentCount(payments.size());
         return loadedBillingMapper.map(repository.save(billing));
-    }
-
-    /**
-     * update billing payment and amount by code
-     * @param code billing code
-     * @param data new values
-     * @return updated values
-     */
-    @Override
-    public LoadedBilling update(String code, SimpleBilling data) {
-        final Optional<Billing> first = this.repository.findByCode(code).stream().findFirst();
-        if (first.isPresent()) {
-            final Billing billing = first.get();
-            return this.update(billing.getId(), data);
-        }
-        throw new UnprocessableEntityException("BILLING_NOT_FOUND", "Billing with code " + code + " not found");
     }
 }

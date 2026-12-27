@@ -74,12 +74,12 @@ public class BillingController {
         return Wrapper.of(billingService.create(billing));
     }
 
-    @GetMapping("{id}")
-    @Operation(summary = "Load billing", description = "Load billing by id", parameters = {
+    @GetMapping("code/{code}")
+    @Operation(summary = "Load billing", description = "Load billing by code", parameters = {
             @Parameter(ref = "#/components/parameters/X-Client-ID")
     })
-    public Wrapper<LoadedBilling> loadById(@PathVariable Long id) {
-        return Wrapper.of(billingService.loadById(id));
+    public Wrapper<LoadedBilling> loadByCode(@PathVariable String code) {
+        return Wrapper.of(billingService.loadByCode(code));
     }
 
     @GetMapping("order/{order}")
@@ -104,14 +104,6 @@ public class BillingController {
     })
     public Wrapper<LoadedBilling> loadByServiceId(@PathVariable @PathParam("1") Long service, @PathVariable String order) {
         return Wrapper.of(billingService.loadByServiceAndOrder(service, order));
-    }
-
-    @PutMapping("{id}")
-    @Operation(summary = "Update an billing", description = "Update billing using the simple form", parameters = {
-            @Parameter(ref = "#/components/parameters/X-Client-ID")
-    })
-    public Wrapper<LoadedBilling> update(@PathVariable Long id, @Valid @RequestBody SimpleBilling simpleBilling) {
-        return Wrapper.of(billingService.update(id, simpleBilling));
     }
 
     @PutMapping("code/{code}")

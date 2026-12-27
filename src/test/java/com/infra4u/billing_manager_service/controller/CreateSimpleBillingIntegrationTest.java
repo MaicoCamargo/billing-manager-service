@@ -101,6 +101,16 @@ class CreateSimpleBillingIntegrationTest {
             .andReturn().getResponse().getContentAsString();
         String code = com.jayway.jsonpath.JsonPath.read(created, "$.content.code");
 
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/billings/code/" + code)
+                .header("X-Client-ID", clientId)
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.code").value(code));
+        // the database id is no longer a way in
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/billings/1")
+                .header("X-Client-ID", clientId))
+            .andExpect(status().is4xxClientError());
+
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/billings/code/" + code)
                 .header("X-Client-ID", clientId)
                 .contentType(MediaType.APPLICATION_JSON)

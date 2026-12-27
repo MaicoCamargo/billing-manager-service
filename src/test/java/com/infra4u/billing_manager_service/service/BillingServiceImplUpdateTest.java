@@ -39,7 +39,7 @@ class BillingServiceImplUpdateTest {
         payment.setValue(BigDecimal.TEN);
         payment.setPaymentStatuses(new ArrayList<>(List.of(new PaymentStatus(new Status(status.getId(), status.name())))));
         billing.setPayments(new ArrayList<>(List.of(payment)));
-        when(repository.findById(1L)).thenReturn(Optional.of(billing));
+        when(repository.findByCode("BAAAAA")).thenReturn(Optional.of(billing));
         return billing;
     }
 
@@ -54,8 +54,8 @@ class BillingServiceImplUpdateTest {
         billingWith(Statuses.PENDING);
 
         when(repository.save(org.mockito.ArgumentMatchers.any(Billing.class))).thenAnswer(i -> i.getArgument(0));
-        service.update(1L, update());
-        final Billing result = repository.findById(1L).get();
+        service.update("BAAAAA", update());
+        final Billing result = repository.findByCode("BAAAAA").get();
 
         assertEquals("new", result.getName());
         assertEquals(new BigDecimal("20.00"), result.getAmount());
@@ -68,7 +68,7 @@ class BillingServiceImplUpdateTest {
         final Billing billing = billingWith(Statuses.PENDING);
         final SimpleBilling empty = new SimpleBilling("new", "d", new BigDecimal("20.00"), "o", 1L, 1L, List.of());
 
-        assertEquals("PAYMENTS_REQUIRED", assertThrows(UnprocessableEntityException.class, () -> service.update(1L, empty)).getCode());
+        assertEquals("PAYMENTS_REQUIRED", assertThrows(UnprocessableEntityException.class, () -> service.update("BAAAAA", empty)).getCode());
         assertEquals(1, billing.getPayments().size());
     }
 
@@ -77,7 +77,7 @@ class BillingServiceImplUpdateTest {
     void refusesNonOpenBilling() {
         for (Statuses status : new Statuses[]{Statuses.COMPLETED, Statuses.CANCELED}) {
             billingWith(status);
-            assertEquals("BILLING_NOT_EDITABLE", assertThrows(UnprocessableEntityException.class, () -> service.update(1L, update())).getCode());
+            assertEquals("BILLING_NOT_EDITABLE", assertThrows(UnprocessableEntityException.class, () -> service.update("BAAAAA", update())).getCode());
         }
     }
 }
