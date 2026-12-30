@@ -109,11 +109,33 @@ class StatusFilterIntegrationTest {
             assertEquals(wanted, new HashSet<>(found), "filter " + s);
         }
 
+        // several statuses: OR between them, comma separated or repeated
+        final Set<String> expectedUnion = Set.of(canceled, code(paid), code(late));
+        final String comma = list(service, "?status=COMPLETED,CANCELED,LATE");
+        assertEquals(expectedUnion, new HashSet<String>(JsonPath.read(comma, "$.content[*].code")));
+        final String repeated = list(service, "?status=COMPLETED&status=CANCELED&status=LATE");
+        assertEquals(expectedUnion, new HashSet<String>(JsonPath.read(repeated, "$.content[*].code")));
+        // counted before paging, over the union
+        final String unionPage = list(service, "?status=COMPLETED,CANCELED,LATE&page=1&size=2");
+        assertEquals(2, ((List<?>) JsonPath.read(unionPage, "$.content")).size());
+        assertEquals(3, (int) JsonPath.read(unionPage, "$.pagination.total"));
+        assertEquals(2, (int) JsonPath.read(unionPage, "$.pagination.lastPage"));
+        // every value but PENDING (what the fronteira asks for) leaves exactly the PENDING ones out
+        final String notPending = list(service, "?status=COMPLETED,FAILED,LATE,CANCELED,REFUND,IN_PROGRESS");
+        assertEquals(5, (int) JsonPath.read(notPending, "$.pagination.total"));
+
         // counted before paging
         final String firstPage = list(service, "?status=PENDING&page=1&size=1");
         assertEquals(1, ((List<?>) JsonPath.read(firstPage, "$.content")).size());
         assertEquals(2, (int) JsonPath.read(firstPage, "$.pagination.total"));
         assertEquals(2, (int) JsonPath.read(firstPage, "$.pagination.lastPage"));
+    }
+
+    @Test
+    @DisplayName("an invalid status in the list is an error, not ignored")
+    void invalidStatusIsRefused() throws Exception {
+        mockMvc.perform(get("/billings/service/1?status=COMPLETED,NOPE").header("X-Client-ID", CLIENT))
+                .andExpect(status().isBadRequest());
     }
 
     private interface Action {

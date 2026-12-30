@@ -26,7 +26,7 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
           AND (:user IS NULL OR billing.userId = :user)
           AND (:code IS NULL OR billing.code = :code)
           AND (:order IS NULL OR billing.orderId = :order)
-          AND (:status IS NULL OR :status = CASE
+          AND (:filterByStatus = false OR CASE
                WHEN NOT EXISTS (SELECT 1 FROM Payment p WHERE p.billing = billing) THEN 1
                WHEN (SELECT SUM(p.value) FROM Payment p WHERE p.billing = billing) < billing.amount THEN 1
                WHEN NOT EXISTS (SELECT 1 FROM Payment p WHERE p.billing = billing
@@ -38,7 +38,7 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
                WHEN EXISTS (SELECT 1 FROM Payment p WHERE p.billing = billing
                             AND (SELECT ps.status.id FROM PaymentStatus ps WHERE ps.payment = p
                                  AND ps.id = (SELECT MAX(l.id) FROM PaymentStatus l WHERE l.payment = p)) = 4) THEN 4
-               ELSE 7 END)
+               ELSE 7 END IN (:statuses))
     """)
     Page<Billing> findByLoadBillingQueryParams(
             @Param("service") Long service,
@@ -47,7 +47,8 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
             @Nullable @Param("user") Long user,
             @Nullable @Param("code") String code,
             @Nullable @Param("order") String order,
-            @Nullable @Param("status") Long status,
+            @Param("filterByStatus") boolean filterByStatus,
+            @Param("statuses") java.util.Collection<Long> statuses,
             Pageable pageable);
     Optional<Billing> findByCode(String code);
 
