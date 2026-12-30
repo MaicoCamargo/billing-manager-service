@@ -140,7 +140,6 @@ public class BillingServiceImpl implements BillingService {
 
     @Override
     public Page<LoadedBilling> loadByService(Long service, LoadBillingQueryParams filter) {
-        // @todo do filter 'status'
         final PageFilter pageFilter = new PageFilter(filter.page(), filter.size());
         LocalDateTime startDate = null;
         LocalDateTime endDate = null;
@@ -151,7 +150,7 @@ public class BillingServiceImpl implements BillingService {
             endDate = filter.endDate().atTime(23, 59, 59);
         }
         final Page<Billing> byLoadBillingQueryParams = this.repository.findByLoadBillingQueryParams(service, startDate,
-                endDate, filter.user(), filter.code(), filter.order(),
+                endDate, filter.user(), filter.code(), filter.order(), filter.status() == null ? null : filter.status().getId(),
                 pageFilter.map(pageFilter, SORT_BY_CREATED_AT_DESC));
         return byLoadBillingQueryParams.map(loadedBillingMapper::map);
     }
