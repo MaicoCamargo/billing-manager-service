@@ -26,6 +26,19 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
           AND (:user IS NULL OR billing.userId = :user)
           AND (:code IS NULL OR billing.code = :code)
           AND (:order IS NULL OR billing.orderId = :order)
+          AND (:status IS NULL OR :status = CASE
+               WHEN NOT EXISTS (SELECT 1 FROM Payment p WHERE p.billing = billing) THEN 1
+               WHEN (SELECT SUM(p.value) FROM Payment p WHERE p.billing = billing) < billing.amount THEN 1
+               WHEN NOT EXISTS (SELECT 1 FROM Payment p WHERE p.billing = billing
+                                AND COALESCE((SELECT ps.status.id FROM PaymentStatus ps WHERE ps.payment = p
+                                              AND ps.id = (SELECT MAX(l.id) FROM PaymentStatus l WHERE l.payment = p)), 0) <> 2) THEN 2
+               WHEN NOT EXISTS (SELECT 1 FROM Payment p WHERE p.billing = billing
+                                AND COALESCE((SELECT ps.status.id FROM PaymentStatus ps WHERE ps.payment = p
+                                              AND ps.id = (SELECT MAX(l.id) FROM PaymentStatus l WHERE l.payment = p)), 0) <> 5) THEN 5
+               WHEN EXISTS (SELECT 1 FROM Payment p WHERE p.billing = billing
+                            AND (SELECT ps.status.id FROM PaymentStatus ps WHERE ps.payment = p
+                                 AND ps.id = (SELECT MAX(l.id) FROM PaymentStatus l WHERE l.payment = p)) = 4) THEN 4
+               ELSE 7 END)
     """)
     Page<Billing> findByLoadBillingQueryParams(
             @Param("service") Long service,
@@ -34,6 +47,7 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
             @Nullable @Param("user") Long user,
             @Nullable @Param("code") String code,
             @Nullable @Param("order") String order,
+            @Nullable @Param("status") Long status,
             Pageable pageable);
     Optional<Billing> findByCode(String code);
 
