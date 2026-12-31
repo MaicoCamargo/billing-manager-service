@@ -5,6 +5,7 @@ import com.infra4u.billing_manager_service.exception.NotFoundException;
 import com.infra4u.billing_manager_service.exception.UnprocessableEntityException;
 import com.infra4u.billing_manager_service.use_case.billing.BillingRepository;
 import com.infra4u.billing_manager_service.use_case.billing.BillingService;
+import com.infra4u.billing_manager_service.use_case.billing.BillingSpecs;
 import com.infra4u.billing_manager_service.use_case.billing.mapper.*;
 import com.infra4u.billing_manager_service.use_case.billing.model.Types;
 import com.infra4u.billing_manager_service.use_case.billing.model.request.*;
@@ -140,7 +141,6 @@ public class BillingServiceImpl implements BillingService {
 
     @Override
     public Page<LoadedBilling> loadByService(Long service, LoadBillingQueryParams filter) {
-        // @todo do filter 'status'
         final PageFilter pageFilter = new PageFilter(filter.page(), filter.size());
         LocalDateTime startDate = null;
         LocalDateTime endDate = null;
@@ -150,8 +150,8 @@ public class BillingServiceImpl implements BillingService {
         if (Objects.nonNull(filter.endDate())) {
             endDate = filter.endDate().atTime(23, 59, 59);
         }
-        final Page<Billing> byLoadBillingQueryParams = this.repository.findByLoadBillingQueryParams(service, startDate,
-                endDate, filter.user(), filter.code(), filter.order(),
+        final Page<Billing> byLoadBillingQueryParams = this.repository.findAll(
+                BillingSpecs.filter(service, startDate, endDate, filter.user(), filter.code(), filter.order(), filter.status()),
                 pageFilter.map(pageFilter, SORT_BY_CREATED_AT_DESC));
         return byLoadBillingQueryParams.map(loadedBillingMapper::map);
     }
