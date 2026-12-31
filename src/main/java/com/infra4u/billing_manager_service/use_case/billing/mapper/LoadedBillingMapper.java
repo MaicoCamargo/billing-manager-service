@@ -35,37 +35,7 @@ public class LoadedBillingMapper {
                     );
                 })
                 .toList();
-        return new LoadedBilling( billing.getName(), billing.getDescription(), billing.getAmount(), billing.getOrderId(), payments, status(billing), billing.getCode(), billing.getCreatedAt());
-    }
-
-    /**
-     * Billing status. The same rule is written as a query in {@code BillingRepository.findByLoadBillingQueryParams}
-     * so the status filter works before paging: keep the two in step (StatusFilterIntegrationTest compares them).
-     */
-    static Statuses status(Billing billing) {
-        final List<Payment> payments = billing.getPayments();
-        if (Objects.isNull(payments) || payments.isEmpty()) {
-            return Statuses.PENDING;
-        }
-        final BigDecimal total = payments.stream().map(Payment::getValue).filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (Objects.nonNull(billing.getAmount()) && total.compareTo(billing.getAmount()) < 0) {
-            return Statuses.PENDING;
-        }
-        final List<Long> current = payments.stream()
-                .map(p -> p.getPaymentStatuses() == null ? null : LoadedStatus.of(p.getPaymentStatuses()))
-                .map(s -> s == null ? null : s.id())
-                .toList();
-        if (current.stream().allMatch(Statuses.COMPLETED.getId()::equals)) {
-            return Statuses.COMPLETED;
-        }
-        if (current.stream().allMatch(Statuses.CANCELED.getId()::equals)) {
-            return Statuses.CANCELED;
-        }
-        if (current.stream().anyMatch(Statuses.LATE.getId()::equals)) {
-            return Statuses.LATE;
-        }
-        return Statuses.IN_PROGRESS;
+        return new LoadedBilling( billing.getName(), billing.getDescription(), billing.getAmount(), billing.getOrderId(), payments, billing.getCode(), billing.getCreatedAt());
     }
 
     private static List<LoadedInstallment> installments(List<Payment> group) {
